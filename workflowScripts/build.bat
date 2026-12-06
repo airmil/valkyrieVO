@@ -136,7 +136,7 @@ echo [%TIME%] --- Starting Unity Builds ---
 
 if "%BUILD_WINDOWS%"=="true" (
     echo [%TIME%] Building for Windows...
-    Unity -batchmode -quit -projectPath "%~dp0unity" -buildWindowsPlayer ..\build\win\valkyrie.exe
+    Unity -batchmode -quit -projectPath "%~dp0..\unity" -buildWindowsPlayer ..\build\win\valkyrie.exe
     set BUILD_STATUS=!ERRORLEVEL!
     copy %LOCALAPPDATA%\Unity\Editor\Editor.log .\build\Editor_valkyrie-windows.log
     if !BUILD_STATUS! NEQ 0 (
@@ -144,6 +144,8 @@ if "%BUILD_WINDOWS%"=="true" (
         type .\build\Editor_valkyrie-windows.log
         exit /b 1
     )
+    pwsh -NoProfile -File "%~dp0prepare-narration.ps1" -Destination "%~dp0..\build\win\valkyrie_Data\StreamingAssets\Narration"
+    if errorlevel 1 exit /b 1
     echo [%TIME%] Windows build complete. Log: .\build\Editor_valkyrie-windows.log
 )
 
@@ -251,7 +253,10 @@ if "%BUILD_LINUX%"=="true" (
 rem move apk
 IF EXIST android\test.apk move android\test.apk valkyrie-android-%OutputVersion%.apk
 
-echo [%TIME%] Creating Installer...
-makensis /DVERSION=%OutputVersion% valkyrie.nsi
-echo [%TIME%] Installer created (Release).
+if "%BUILD_WINDOWS%"=="true" (
+    pwsh -NoProfile -File "%~dp0package-windows-installer.ps1" -SourceDirectory "%~dp0..\build\batch" -Version "%OutputVersion%"
+    if errorlevel 1 exit /b 1
+    copy /Y "%~dp0..\build\ValkyrieVO-Setup.exe" "%~dp0..\build\valkyrie-windows-%OutputVersion%.exe"
+    if errorlevel 1 exit /b 1
+)
 echo [%TIME%] --- Build Process Complete ---

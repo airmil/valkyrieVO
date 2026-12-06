@@ -22,3 +22,8 @@ unity/Assets/TextMesh Pro/Examples & Extras.meta
 /unity/ProjectSettings/PackageManagerSettings.asset
 /unity/.vsconfig
 /docs/superpowers/
+# Local build logs and Unity caches
+/compile-check.log
+/compile-results.log
+/unity/.gradle/
+/unity/Logs/

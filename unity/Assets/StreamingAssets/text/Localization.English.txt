@@ -727,3 +727,11 @@ SUCCESS,Success
 IMPORT_SUCCESS,Import successfully completed.
 ERROR_INVALID_ZIP_NAME,Invalid ZIP file name. Expected: {0}
 ERROR_MISSING_IMPORT_INI,The ZIP file is missing the required import.ini file.
+
+SCENARIO_NARRATION,Scenario narration
+NARRATION_NEUTRAL,Neutral
+NARRATION_SUSPENSE,Suspense
+NARRATION_DRAMATIC,Dramatic
+NARRATION_REPLAY,Replay narration
+NARRATION_STOP,Stop narration
+VOICE_OVER,Voice-over

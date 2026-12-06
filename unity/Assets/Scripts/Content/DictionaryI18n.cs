@@ -481,6 +481,12 @@ namespace Assets.Scripts.Content
         /// <returns>Value found or 'key' if not found</returns>
         public string GetValue(in string key)
         {
+            return GetValue(key, out _);
+        }
+
+        public string GetValue(in string key, out string language)
+        {
+            language = null;
             // KeyExists ensures any matches are loaded to Dictionary data
             if (!KeyExists(key)) return key;
 
@@ -505,6 +511,7 @@ namespace Assets.Scripts.Content
             // Check current language first
             if (data.ContainsKey(currentLanguage) && data[currentLanguage].TryGetValue(key, out string currentLanguageValue) && !string.IsNullOrWhiteSpace(currentLanguageValue))
             {
+                language = currentLanguage;
                 return Combine(currentLanguageValue, secondLanguageValue);
             }
 
@@ -515,20 +522,23 @@ namespace Assets.Scripts.Content
                 && data[fallbackLanguage].TryGetValue(key, out string fallbackLanguageValue)
                 && !string.IsNullOrWhiteSpace(fallbackLanguageValue))
             {
+                language = fallbackLanguage;
                 return Combine(fallbackLanguageValue, secondLanguageValue);
             }
 
             // Then check default language
             if (data.ContainsKey(defaultLanguage) && data[defaultLanguage].TryGetValue(key, out string defaultLanguageValue) && !string.IsNullOrWhiteSpace(defaultLanguageValue))
             {
+                language = defaultLanguage;
                 return Combine(defaultLanguageValue, secondLanguageValue);
             }
 
             // Not in current or default, find any match
-            foreach (Dictionary<string, string> langData in data.Values)
+            foreach (var entry in data)
             {
-                if (langData.TryGetValue(key, out string languageValue))
+                if (entry.Value.TryGetValue(key, out string languageValue))
                 {
+                    language = entry.Key;
                     return Combine(languageValue, secondLanguageValue);
                 }
             }

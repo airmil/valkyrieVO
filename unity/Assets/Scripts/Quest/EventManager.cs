@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI.Screens;
@@ -153,6 +153,26 @@ public class EventManager
         return true;
     }
 
+    private string FindEventAudio(QuestData.Event evt, string name, out string narrationKey)
+    {
+        narrationKey = null;
+        if (game.cd.TryGet(name, out AudioData audioData)) return audioData.file;
+
+        var quest = game.CurrentQuest.qd;
+        string folder = Path.GetDirectoryName(quest.questPath);
+        string file = Quest.FindLocalisedMultimediaFile(name, folder);
+
+        if (!ScenarioNarration.IsSupported || !ScenarioNarration.IsEnabled(game.config.data) || game.editMode
+            || !ScenarioRecording.TryFind(quest.questPath, evt.sectionName, name, out var recording)
+            || !quest.components.TryGetValue(recording.Overlay, out var target) || !(target is QuestData.UI overlay))
+            return file;
+
+        string language = ScenarioNarration.GetLanguage(overlay.uiText, game.currentLang);
+        string selected = recording.ResolveFile(folder, file, language, out bool hasRecordedSpeech);
+        if (hasRecordedSpeech) narrationKey = overlay.uiText.fullKey;
+        return selected;
+    }
+
     // Trigger next event in stack
     public void TriggerEvent()
     {
@@ -183,32 +203,30 @@ public class EventManager
             return;
         }
 
+        if (e is MonsterEvent || ScenarioNarration.HasSpawnCue(e.qEvent.sectionName, e.qEvent.text.Translate(true)))
+            game.audioControl.PlaySpawnCue();
+
         // Play audio
-        if (game.cd.TryGet(e.qEvent.audio, out AudioData audioData))
+        if (e.qEvent.audio.Length > 0)
         {
-            game.audioControl.Play(audioData.file);
-        }
-        else if (e.qEvent.audio.Length > 0)
-        {
-            game.audioControl.Play(Quest.FindLocalisedMultimediaFile(e.qEvent.audio, Path.GetDirectoryName(game.CurrentQuest.qd.questPath)));
+            string file = FindEventAudio(e.qEvent, e.qEvent.audio, out string narrationKey);
+            game.audioControl.Play(file, narrationKey);
         }
 
         // Set Music
         if (e.qEvent.music.Count > 0)
         {
-            List<string> music = new List<string>();
-            foreach (string s in e.qEvent.music)
+            var music = new List<string>();
+            var recorded = new Dictionary<string, string>();
+            foreach (string name in e.qEvent.music)
             {
-                if (game.cd.TryGet(s, out AudioData musicData))
-                {
-                    music.Add(musicData.file);
-                }
-                else
-                {
-                    music.Add(Quest.FindLocalisedMultimediaFile(s, Path.GetDirectoryName(game.CurrentQuest.qd.questPath)));
-                }
+                string file = FindEventAudio(e.qEvent, name, out string narrationKey);
+                if (file.Length == 0) continue;
+
+                music.Add(file);
+                if (narrationKey != null) recorded[file] = narrationKey;
             }
-            game.audioControl.PlayMusic(music);
+            game.audioControl.PlayMusic(music, e.qEvent.addComponents, recorded);
             if (music.Count > 0)
             {
                 game.CurrentQuest.music = new List<string>(e.qEvent.music);
@@ -296,9 +314,15 @@ public class EventManager
             }
         }
         // Add board components
+        bool narrateNewUI = ScenarioNarration.IsSupported
+            && ScenarioNarration.IsEnabled(game.config.data);
+        string[] added = narrateNewUI
+            ? e.qEvent.addComponents.Where(name => !game.CurrentQuest.boardItems.ContainsKey(name)).Distinct().ToArray()
+            : Array.Empty<string>();
         game.CurrentQuest.Add(e.qEvent.addComponents, itemList.Count > 1);
         // Remove board components
         game.CurrentQuest.Remove(e.qEvent.removeComponents);
+        if (added.Length > 0) game.CurrentQuest.NarrateAddedUI(added);
 
         // Move camera
         if (e.qEvent.locationSpecified && !(e.qEvent is QuestData.UI))

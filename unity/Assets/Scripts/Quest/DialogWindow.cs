@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections.Generic;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI;
@@ -59,21 +59,51 @@ public class DialogWindow {
         }
 
         DrawItem();
+        PlayNarration();
+    }
+
+    private void PlayNarration()
+    {
+        Game game = Game.Get();
+        if (ScenarioNarration.IsSupported && ScenarioNarration.IsEnabled(game.config.data))
+            game.audioControl.Narration.Play(game, text, eventData.qEvent.text);
+    }
+
+    private float DrawText(out UIElement ui)
+    {
+        ui = new UIElement();
+        float height = Mathf.Max(4, ui.GetStringHeight(text, 28));
+        ui.SetLocation(UIScaler.GetHCenter(-14f), 0.5f, 28, height);
+        ui.SetText(text);
+        new UIElementBorder(ui);
+
+        float offset = height + 1f;
+        Game game = Game.Get();
+        if (ScenarioNarration.IsSupported && ScenarioNarration.IsEnabled(game.config.data)
+            && !game.audioControl.IsRecordedNarrationLoading(eventData.qEvent.text.fullKey)
+            && !game.audioControl.IsRecordedNarrationPlaying(eventData.qEvent.text.fullKey)
+            && ScenarioNarration.PrepareText(text, game.gameType.TypeName()).Length > 0)
+        {
+            AddNarrationButton(-14f, offset, "NARRATION_REPLAY", PlayNarration);
+            AddNarrationButton(1f, offset, "NARRATION_STOP", game.audioControl.Narration.Stop);
+            offset += 2.5f;
+        }
+        return offset;
+    }
+
+    private static void AddNarrationButton(float left, float top, string label, UnityEngine.Events.UnityAction action)
+    {
+        UIElement ui = new UIElement();
+        ui.SetLocation(UIScaler.GetHCenter(left), top, 13f, 2f);
+        ui.SetText(new StringKey("val", label));
+        ui.SetFontSize(UIScaler.GetSmallFont());
+        ui.SetButton(action);
+        new UIElementBorder(ui);
     }
 
     public void CreateWindow()
     {
-        // Draw text
-        UIElement ui = new UIElement();
-        float offset = ui.GetStringHeight(text, 28);
-        if (offset < 4)
-        {
-            offset = 4;
-        }
-        ui.SetLocation(UIScaler.GetHCenter(-14f), 0.5f, 28, offset);
-        ui.SetText(text);
-        new UIElementBorder(ui);
-        offset += 1f;
+        float offset = DrawText(out UIElement ui);
 
         // Determine button size
         float buttonWidth = 8;
@@ -140,19 +170,8 @@ public class DialogWindow {
 
     public void CreateQuotaWindow()
     {
-        // Draw text
+        float offset = DrawText(out _);
         UIElement ui = new UIElement();
-        float offset = ui.GetStringHeight(text, 28);
-        if (offset < 4)
-        {
-            offset = 4;
-        }
-        ui.SetLocation(UIScaler.GetHCenter(-14f), 0.5f, 28, offset);
-        ui.SetText(text);
-        new UIElementBorder(ui);
-        offset += 1;
-
-        ui = new UIElement();
         ui.SetLocation(11, offset, 2, 2);
         new UIElementBorder(ui);
         if (quota == 0)
@@ -242,14 +261,14 @@ public class DialogWindow {
     public void quotaDec()
     {
         quota--;
-        Destroyer.Dialog();
+        Destroyer.Dialog(stopNarration: false);
         CreateQuotaWindow();
     }
 
     public void quotaInc()
     {
         quota++;
-        Destroyer.Dialog();
+        Destroyer.Dialog(stopNarration: false);
         CreateQuotaWindow();
     }
 

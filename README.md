@@ -6,6 +6,55 @@ Valkyrie custom scenario tool for Fantasy Flight Board Games.
 - Information: https://github.com/NPBruce/valkyrie/wiki
 - Discord server for community support: https://discord.gg/yrVeSVt
 
+## ValkyrieVO for Windows
+
+ValkyrieVO is a fork of Valkyrie that adds offline voice-over to scenario introductions, cutscenes, text overlays, and in-game event dialogs.
+
+### Install and play
+
+- **Installer:** Run `ValkyrieVO-Setup.exe`. It installs the game and voice model in `%LOCALAPPDATA%\Programs\ValkyrieVO` for the current Windows user and adds a Start Menu shortcut and an uninstall entry.
+- **Portable ZIP:** Extract the complete archive and launch `windows\valkyrie.exe`. Keep the executable, `valkyrie_Data`, and the other extracted files together.
+
+The Windows builds are unsigned, so SmartScreen may show **Unknown publisher**.
+
+### Voice-over
+
+- Toggle **Voice-over** in **Options** or in the in-game menu. The setting is saved. Voice-over is enabled by default for new configurations and plays independently of the Effects volume.
+- English text uses the bundled Piper LibriTTS-R voice model. Other languages use an installed Windows voice matching the text language when available, with the default Windows voice as a fallback.
+- Map passages have their own narrator. Cutscenes use **K** by default, **H** for action, and **F** for suspense. Quoted dialogue uses character voices and a slower pace. The game uses punctuation and wording to vary the delivery.
+- Event dialogs offer **Replay narration** and **Stop narration**. Scenario recordings take priority over generated narration. This covers audio assets named `.text`, `.uitext`, or `.narration` before the audio extension and cataloged recordings in 14 published scenarios, including *A Strain on Reality* and *Possessed 1.2*. For cataloged tracks, the game matches the recording to the language and text of that screen.
+- In *Mansions of Madness*, narration reads the six attribute symbols as Strength, Agility, Observation, Lore, Influence, and Will. Monster spawns and scenario events that explicitly mention a spawn play a short cue through the effects channel.
+
+### Saved audio
+
+Piper generates speech when text appears. The scenario starts without waiting for voice generation, and longer passages can start playing while later phrases are generated.
+
+Generated English clips are saved as WAV files in `%LOCALAPPDATA%\Valkyrie\Narration\libritts-r-v1` on the PC that runs the game. The same text with the same voice reuses its WAV across sessions. A new combination of text and voice generates a new file.
+
+### Build for Windows
+
+From the repository root, use the existing Unity version specified in `unity\ProjectSettings\ProjectVersion.txt` and the [Valkyrie build prerequisites](https://github.com/NPBruce/valkyrie/wiki/Build-Pipeline-%28Github-Action%29). Run the Windows-only build from PowerShell:
+
+```powershell
+$env:BUILD_WINDOWS = 'true'
+$env:BUILD_MAC = 'false'
+$env:BUILD_LINUX = 'false'
+$env:BUILD_ANDROID = 'false'
+pwsh -File .\workflowScripts\build.ps1
+```
+
+The Windows build bundles Piper and produces `build\ValkyrieVO-Setup.exe`. It also keeps the versioned installer filename used by the GitHub release workflow. The packaging script uses an installed NSIS compiler when available and otherwise downloads and verifies a portable copy.
+
+To package an existing build that already includes the narration files, run:
+
+```powershell
+pwsh -File .\workflowScripts\package-windows-installer.ps1 -SourceDirectory .\build\windows
+```
+
+Use `-SourceDirectory` to point to a different completed Windows build. The installer excludes local player logs and any copied narration cache.
+
+Speech engine and model sources are listed in the [Piper release](https://github.com/rhasspy/piper/releases/tag/2023.11.14-2) and the [LibriTTS-R voice model card](https://huggingface.co/rhasspy/piper-voices/blob/v1.0.0/en/en_US/libritts_r/medium/MODEL_CARD).
+
 ## Purpose of the application
 Valkyrie is a community developed scenario builder for the board games Descent Second Edition and Mansions of Madness Second Edition.
 

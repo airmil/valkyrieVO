@@ -8,6 +8,9 @@ public class GameMenu {
     private static readonly StringKey SAVE = new StringKey("val","SAVE");
     private static readonly StringKey MAIN_MENU = new StringKey("val", "MAIN_MENU");
     private static readonly StringKey UNDO = new StringKey("val", "UNDO");
+    private static readonly StringKey VOICE_OVER = new StringKey("val", "VOICE_OVER");
+    private static readonly StringKey ON = new StringKey("val", "ON");
+    private static readonly StringKey OFF = new StringKey("val", "OFF");
 
     // Open the menu
     public static void Create()
@@ -32,7 +35,7 @@ public class GameMenu {
         Game game = Game.Get();
         // Border around menu items
         UIElement ui = new UIElement();
-        ui.SetLocation((UIScaler.GetWidthUnits() - 12) / 2, 6, 12, 13);
+        ui.SetLocation((UIScaler.GetWidthUnits() - 12) / 2, 6, 12, ScenarioNarration.IsSupported ? 16 : 13);
         new UIElementBorder(ui);
 
         ui = new UIElement();
@@ -70,14 +73,36 @@ public class GameMenu {
         ui.SetFont(game.gameType.GetHeaderFont());
         new UIElementBorder(ui);
 
+        if (ScenarioNarration.IsSupported)
+        {
+            UIElement voice = new UIElement();
+            voice.SetLocation(UIScaler.GetHCenter(-5), 16, 10, 2);
+            Font font = game.gameType.GetHeaderFont();
+            voice.SetBGColor(new Color(0.03f, 0.0f, 0f));
+            SetVoiceLabel(voice, font, ScenarioNarration.IsEnabled(game.config.data));
+            voice.SetButton(() => SetVoiceLabel(voice, font, ScenarioNarration.Toggle(game)));
+            new UIElementBorder(voice);
+        }
+
         ui = new UIElement();
-        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 16, 10, 2);
+        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, ScenarioNarration.IsSupported ? 19 : 16, 10, 2);
         ui.SetText(CommonStringKeys.CANCEL);
         ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
         ui.SetFontSize(UIScaler.GetMediumFont());
         ui.SetFont(game.gameType.GetHeaderFont());
         ui.SetButton(delegate { Destroyer.Dialog(); });
         new UIElementBorder(ui);
+    }
+
+    private static void SetVoiceLabel(UIElement voice, Font font, bool enabled)
+    {
+        string label = VOICE_OVER.Translate() + "  " + (enabled ? ON : OFF).Translate();
+        int size = UIScaler.GetSmallFont();
+        float width = voice.GetStringWidth(label, size, font);
+        if (width > 9f) size = Mathf.Max(1, Mathf.FloorToInt(size * 9f / width));
+        voice.SetText(label);
+        voice.SetFont(font);
+        voice.SetFontSize(size);
     }
 
     public static void Undo()

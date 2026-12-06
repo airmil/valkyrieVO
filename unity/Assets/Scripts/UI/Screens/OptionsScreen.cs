@@ -23,6 +23,8 @@ namespace Assets.Scripts.UI.Screens
         private readonly StringKey NONE = new StringKey("val", "NONE");
         private readonly StringKey EFFECTS = new StringKey("val", "EFFECTS");
         private readonly StringKey MUSIC = new StringKey("val", "MUSIC");
+        private readonly StringKey VOICE_OVER = new StringKey("val", "VOICE_OVER");
+        private readonly StringKey SCENARIO_NARRATION = new StringKey("val", "SCENARIO_NARRATION");
         private readonly StringKey RESTART_TO_APPLY = new StringKey("val", "RESTART_TO_APPLY");
         private readonly StringKey RESOLUTION = new StringKey("val", "RESOLUTION");
         private readonly StringKey FULLSCREEN = new StringKey("val", "FULLSCREEN");
@@ -75,6 +77,8 @@ namespace Assets.Scripts.UI.Screens
             CreateFallbackLanguageElements();
 
             CreateAudioElements();
+
+            if (ScenarioNarration.IsSupported) CreateNarrationElements();
 
             CreateResolutionAndFullScreenOptions();
 
@@ -198,6 +202,60 @@ namespace Assets.Scripts.UI.Screens
             selection.Draw();
         }
 
+
+        private void CreateNarrationElements()
+        {
+            float rightX = UIScaler.GetHCenter() + RIGHT_X_OFFSET;
+            UIElement ui = new UIElement();
+            ui.SetLocation(rightX, ROW2_Y, RIGHT_W, ROW_LABEL_H);
+            ui.SetText(VOICE_OVER);
+            ui.SetFont(game.gameType.GetHeaderFont());
+            ui.SetFontSize(UIScaler.GetMediumFont());
+
+            float buttonY = ROW2_Y + ROW_LABEL_H;
+            UIElement toggle = new UIElement();
+            toggle.SetLocation(rightX, buttonY, 5f, ROW_BTN_H);
+            toggle.SetText(ScenarioNarration.IsEnabled(game.config.data) ? OptionON : OptionOff);
+            toggle.SetFontSize(UIScaler.GetMediumFont());
+            toggle.SetButton(() => toggle.SetText(ScenarioNarration.Toggle(game) ? OptionON : OptionOff));
+            new UIElementBorder(toggle);
+
+            ui = new UIElement();
+            ui.SetLocation(rightX + 6f, buttonY, RIGHT_W - 6f, ROW_BTN_H);
+            ui.SetText(NarrationStyleLabel(ScenarioNarration.GetStyle(game.config.data)));
+            ui.SetFontSize(UIScaler.GetMediumFont());
+            ui.SetButton(OpenNarrationStyleSelection);
+            new UIElementBorder(ui);
+        }
+
+        private void OpenNarrationStyleSelection()
+        {
+            Destroyer.Dialog();
+            var selection = new UIWindowSelectionList(result =>
+            {
+                if (result != null)
+                {
+                    game.config.data.Add("UserConfig", ScenarioNarration.ConfigKey, result);
+                    game.config.Save();
+                }
+                new OptionsScreen();
+            }, SCENARIO_NARRATION, callAfterCancel: true, showSortButtons: false);
+
+            var current = ScenarioNarration.GetStyle(game.config.data);
+            foreach (ScenarioNarration.Style style in Enum.GetValues(typeof(ScenarioNarration.Style)))
+            {
+                if (style == ScenarioNarration.Style.Off) continue;
+
+                selection.AddItem(NarrationStyleLabel(style).Translate(), style.ToString(),
+                    style == current ? Color.green : Color.white);
+            }
+            selection.Draw();
+        }
+
+        private StringKey NarrationStyleLabel(ScenarioNarration.Style style)
+        {
+            return new StringKey("val", "NARRATION_" + style.ToString().ToUpperInvariant());
+        }
 
         private void CreateAdvancedOptionsElements()
         {

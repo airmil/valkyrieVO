@@ -1154,12 +1154,34 @@ public class Quest
         return count;
     }
 
+    public bool IsNarrationCutscene()
+    {
+        return !boardItems.Values.Any(component => component is Tile && component.targetAlpha > 0.5f)
+            || boardItems.Values.Any(component => component is UI ui && ui.targetAlpha > 0.5f
+                && ui.qUI.imageName.Length != 0 && ui.qUI.size >= 0.95f);
+    }
+
     // Add a list of components (token, tile, etc)
     public void Add(string[] names, bool shop = false)
     {
         foreach (string s in names)
         {
             Add(s, shop);
+        }
+    }
+
+    public void NarrateAddedUI(IEnumerable<string> names)
+    {
+        foreach (string name in names)
+        {
+            if (!boardItems.TryGetValue(name, out BoardComponent component)
+                || !(component is UI ui) || ui.qUI.imageName.Length != 0) continue;
+
+            string text = ui.GetText();
+            bool isNavigation = ui.qUI.buttons.Any(button => button.EventNames.Count > 0)
+                && (ui.qUI.border || ScenarioNarration.PrepareText(text, game.gameType.TypeName()).Length <= 20);
+            if (!isNavigation)
+                game.audioControl.Narration.Enqueue(game, text, ui.qUI.uiText, ui.unityObject);
         }
     }
 
@@ -1197,9 +1219,10 @@ public class Quest
             ordered_boardItems.Add(name);
         }
 
-        if (qc is QuestData.UI)
+        if (qc is QuestData.UI uiData)
         {
-            boardItems.Add(name, new UI((QuestData.UI) qc, game));
+            var ui = new UI(uiData, game);
+            boardItems.Add(name, ui);
             ordered_boardItems.Add(name);
         }
 

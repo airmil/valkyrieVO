@@ -274,7 +274,6 @@ function Package-Artifacts {
     Copy-Item "$BuildDir\linux\*" "$BuildDir\batchLinux\valkyrie-linux-$Version" -Recurse -Force
 
     Write-Log "Removing old packages..."
-    Remove-Item "$BuildDir\valkyrie-windows-$Version.exe" -ErrorAction SilentlyContinue
     Remove-Item "$BuildDir\valkyrie-windows-$Version.zip" -ErrorAction SilentlyContinue
     Remove-Item "$BuildDir\valkyrie-windows-$Version.7z" -ErrorAction SilentlyContinue
     Remove-Item "$BuildDir\valkyrie-macos-$Version.tar.gz" -ErrorAction SilentlyContinue
@@ -303,14 +302,6 @@ function Package-Artifacts {
     }
 
 
-}
-
-function Create-Installer {
-    param ([string]$Version)
-
-    Write-Log "Creating Installer..."
-    Invoke-CommandChecked { makensis /DVERSION=$Version valkyrie.nsi } "Makensis Release failed"
-    Write-Log "Installer created (Release)."
 }
 
 # -----------------------------------------------------------------------------
@@ -353,6 +344,7 @@ if ($Config.BuildWindows -eq "true") {
         -BuildPlayerOption "-buildWindowsPlayer" `
         -UnityProject $UnityProject `
         -UnityExe $UnityExe
+    & "$ScriptRoot\workflowScripts\prepare-narration.ps1" -Destination "$BuildDir\win\valkyrie_Data\StreamingAssets\Narration"
 }
 
 if ($Config.BuildMac -eq "true") {
@@ -402,6 +394,10 @@ if ($Config.BuildAndroid -eq "true") {
 
 Package-Artifacts -BuildDir $BuildDir -Version $OutputVersion -Config $Config
 
-Create-Installer -Version $OutputVersion
+if ($Config.BuildWindows -eq "true") {
+    $Installer = Join-Path $BuildDir "ValkyrieVO-Setup.exe"
+    & "$ScriptRoot\workflowScripts\package-windows-installer.ps1" -SourceDirectory "$BuildDir\batch" -OutputPath $Installer -Version $OutputVersion
+    Copy-Item -LiteralPath $Installer -Destination "$BuildDir\valkyrie-windows-$OutputVersion.exe" -Force
+}
 
 Write-Log "--- Build Process Complete ---" -Color "Green"

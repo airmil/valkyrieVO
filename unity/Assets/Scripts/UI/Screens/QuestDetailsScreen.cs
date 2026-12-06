@@ -46,6 +46,7 @@ namespace Assets.Scripts.UI.Screens
             ui.SetLocation(UIScaler.GetHCenter(-7), 15 - (height / 2), 30, height);
             ui.SetText(q.description);
             new UIElementBorder(ui);
+            game.audioControl.Narration.Play(game, q.description.Translate(), q.description);
 
             // Draw authors
             ui = new UIElement();

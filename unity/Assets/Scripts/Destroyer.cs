@@ -97,6 +97,11 @@ public class Destroyer
     // All dialogs that are to be acknoledged/cancled are marked as 'dialog' and are often destroyed
     public static void Dialog()
     {
+        Dialog(stopNarration: true);
+    }
+
+    public static void Dialog(bool stopNarration)
+    {
         // Clean up everything marked as 'dialog'
         foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.DIALOG))
             Object.Destroy(go);
@@ -105,7 +110,9 @@ public class Destroyer
             Object.Destroy(go);
 
         CameraController.panDisable = false;
-        Game.Get().logWindow = null;
+        Game game = Game.Get();
+        if (stopNarration) game.audioControl?.Narration.Stop();
+        game.logWindow = null;
         Resources.UnloadUnusedAssets();
     }
 
