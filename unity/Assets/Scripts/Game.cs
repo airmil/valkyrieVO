@@ -316,6 +316,11 @@ public class Game : MonoBehaviour
         yield return null; 
         yield return null;
 
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        if (!Application.isBatchMode)
+            SetWindowsTitle();
+#endif
+
         // Ensure scaler is up to date
         if (uiScaler != null)
         {
@@ -564,6 +569,32 @@ public class Game : MonoBehaviour
     }
 
 #if UNITY_STANDALONE_WIN
+#if !UNITY_EDITOR
+    [DllImport("User32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern IntPtr FindWindowExW(IntPtr parent, IntPtr previous, string className, string title);
+
+    [DllImport("User32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+
+    [DllImport("User32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern bool SetWindowTextW(IntPtr window, string title);
+
+    private static void SetWindowsTitle()
+    {
+        using (var process = System.Diagnostics.Process.GetCurrentProcess())
+        {
+            // The Unity window can still be hidden during startup.
+            IntPtr window = IntPtr.Zero;
+            while ((window = FindWindowExW(IntPtr.Zero, window, "UnityWndClass", null)) != IntPtr.Zero)
+            {
+                GetWindowThreadProcessId(window, out uint owner);
+                if (owner == process.Id && SetWindowTextW(window, "Valkyrie with Voice Over"))
+                    return;
+            }
+        }
+    }
+#endif
+
     [DllImport("User32.dll")]
     private static extern bool SetDisplayAutoRotationPreferences(int value);
 
