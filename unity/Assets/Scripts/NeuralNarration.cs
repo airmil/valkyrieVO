@@ -43,7 +43,9 @@ public sealed class NeuralNarration : IDisposable
     {
         if (source == null) return null;
         string voiceDirectory = Path.Combine(Application.streamingAssetsPath, "Narration");
-        string piper = Path.Combine(voiceDirectory, "piper.exe");
+        string piper = ScenarioNarration.IsLinux
+            ? Path.Combine(voiceDirectory, "piper", "piper")
+            : Path.Combine(voiceDirectory, "piper.exe");
         string model = Path.Combine(voiceDirectory, "en_US-libritts_r-medium.onnx");
         if (!File.Exists(piper) || !File.Exists(model)) return null;
 

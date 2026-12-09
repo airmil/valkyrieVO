@@ -37,8 +37,13 @@ public sealed class ScenarioNarration
     private Task inputTask;
     private NeuralNarration neural;
 
-    public static bool IsSupported => Application.platform == RuntimePlatform.WindowsPlayer
+    private static bool SupportsWindowsSpeech => Application.platform == RuntimePlatform.WindowsPlayer
         || Application.platform == RuntimePlatform.WindowsEditor;
+
+    public static bool IsLinux => Application.platform == RuntimePlatform.LinuxPlayer
+        || Application.platform == RuntimePlatform.LinuxEditor;
+
+    public static bool IsSupported => SupportsWindowsSpeech || IsLinux;
 
     public static bool IsEnabled(IniData config)
     {
@@ -133,7 +138,9 @@ public sealed class ScenarioNarration
         current = request;
         if (IsEnglish(request.language))
             neural = NeuralNarration.TryStart(source, request.text, request.style, request.cutscene);
-        if (neural == null) StartWindowsSpeech(request);
+        if (neural != null) return;
+        if (SupportsWindowsSpeech) StartWindowsSpeech(request);
+        else current = null;
     }
 
     public static bool IsRecordedTrack(string questPath, string track, string[] addedComponents = null)
@@ -252,9 +259,12 @@ public sealed class ScenarioNarration
             neural = null;
             if (!started)
             {
-                ValkyrieDebug.Log("Warning: Neural narration failed, using the Windows voice.");
-                StartWindowsSpeech(current);
-                return;
+                ValkyrieDebug.Log("Warning: Neural narration failed.");
+                if (SupportsWindowsSpeech)
+                {
+                    StartWindowsSpeech(current);
+                    return;
+                }
             }
             current = null;
         }

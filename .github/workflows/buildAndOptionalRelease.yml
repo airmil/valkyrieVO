@@ -1,7 +1,4 @@
 name: Build and optionally release
-description: |
-  This workflow builds the Valkyrie project using Unity and optionally creates a release on GitHub.
-  The build artifacts are uploaded as artifacts and can be used in the release step if requested.
 run-name: Valkyrie build triggered by ${{ github.actor }}
 env:
   JAVA_HOME: C:\hostedtoolcache\windows\Java_Corretto_jdk\8.462.08-1\x64
@@ -81,7 +78,7 @@ jobs:
             path: build_version.txt
 
       - name: Set up JDK 8
-        uses: actions/setup-java@v3
+        uses: actions/setup-java@v5
         with:
           java-version: '8'
           distribution: 'corretto'
@@ -191,10 +188,14 @@ jobs:
             test-results.xml
             test-results.log
 
-      #Run build script
-      #Run build script
+      - name: Set up Python for Linux packaging
+        if: ${{ inputs.buildLinux }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Run build PowerShell script
-        run: pwsh -File ${{ github.workspace }}/workflowscripts/build.ps1
+        run: pwsh -File ${{ github.workspace }}/workflowScripts/build.ps1
         env:
           PACKAGE_VERSION: ${{ env.RELEASE_NAME }}
           BUILD_WINDOWS: ${{ github.event.inputs.buildWindows == 'true' || github.event.inputs.buildWindows == '' }}
@@ -218,7 +219,7 @@ jobs:
           path: ${{ github.workspace }}/build/Editor_valkyrie-macos.log
 
       - name: Archive linux unity build log
-        if: ${{ github.event.inputs.buildLinux == 'true' || github.event.inputs.buildLinux == '' }}
+        if: ${{ always() && inputs.buildLinux }}
         uses: actions/upload-artifact@v4
         with:
           name: linux-unity-build-log
@@ -265,6 +266,7 @@ jobs:
         with:
           name: linux-unity-build
           path: ${{ github.workspace }}/build/valkyrie-linux-${{ env.RELEASE_NAME }}.tar.gz
+          if-no-files-found: error
 
       - name: Archive android build
         if: ${{ github.event.inputs.buildAndroid == 'true' || github.event.inputs.buildAndroid == '' }}

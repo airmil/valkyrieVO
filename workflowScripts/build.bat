@@ -164,7 +164,7 @@ if "%BUILD_MAC%"=="true" (
 
 if "%BUILD_LINUX%"=="true" (
     echo [%TIME%] Building for Linux...
-    Unity -batchmode -quit -projectPath "%~dp0unity" -buildLinux64Player ..\build\linux\valkyrie
+    Unity -batchmode -quit -projectPath "%~dp0..\unity" -buildLinux64Player ..\build\linux\valkyrie
     set BUILD_STATUS=!ERRORLEVEL!
     copy %LOCALAPPDATA%\Unity\Editor\Editor.log .\build\Editor_valkyrie-linux.log
     if !BUILD_STATUS! NEQ 0 (
@@ -246,9 +246,10 @@ if "%BUILD_MAC%"=="true" (
 rem create linux tar ball
 if "%BUILD_LINUX%"=="true" (
     echo [%TIME%] Compressing Linux build...
-    7z a "%~dp0build\batchLinux\valkyrie-linux-%OutputVersion%.tar" "%~dp0build\batchLinux\*" -r
-    7z a "%~dp0build\valkyrie-linux-%OutputVersion%.tar.gz" "%~dp0build\batchLinux\valkyrie-linux-%OutputVersion%.tar"
-    del "%~dp0build\batchLinux\valkyrie-linux-%OutputVersion%.tar"
+    pwsh -NoProfile -File "%~dp0prepare-narration.ps1" -TargetPlatform Linux -Destination "build\batchLinux\valkyrie-linux-%OutputVersion%\valkyrie_Data\StreamingAssets\Narration"
+    if errorlevel 1 exit /b 1
+    python "%~dp0package-linux.py" "build\batchLinux\valkyrie-linux-%OutputVersion%" "build\valkyrie-linux-%OutputVersion%.tar.gz"
+    if errorlevel 1 exit /b 1
 )
 rem move apk
 IF EXIST android\test.apk move android\test.apk valkyrie-android-%OutputVersion%.apk

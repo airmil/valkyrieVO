@@ -295,10 +295,11 @@ function Package-Artifacts {
 
     if ($Config.BuildLinux -eq "true") {
         Write-Log "Compressing Linux build..."
-        $LinuxTar = "$BuildDir\batchLinux\valkyrie-linux-$Version.tar"
-        Invoke-CommandChecked { 7z a $LinuxTar "$BuildDir\batchLinux\*" -r } "7z Linux tar failed"
-        Invoke-CommandChecked { 7z a "$BuildDir\valkyrie-linux-$Version.tar.gz" $LinuxTar } "7z Linux gzip failed"
-        Remove-Item $LinuxTar
+        $LinuxStage = "$BuildDir\batchLinux\valkyrie-linux-$Version"
+        & "$PSScriptRoot\prepare-narration.ps1" -TargetPlatform Linux -Destination "$LinuxStage\valkyrie_Data\StreamingAssets\Narration"
+        Invoke-CommandChecked {
+            python "$PSScriptRoot\package-linux.py" $LinuxStage "$BuildDir\valkyrie-linux-$Version.tar.gz"
+        } "Linux packaging failed"
     }
 
 
@@ -326,7 +327,7 @@ $Config = Get-BuildConfiguration
 
 $UnityExe = Setup-Environment -Config $Config -ScriptRoot $ScriptRoot
 
-$BuildDir = Initialize-BuildDirectories -ScriptRoot $ScriptRoot -Version $Version
+$BuildDir = Initialize-BuildDirectories -ScriptRoot $ScriptRoot -Version $OutputVersion
 
 Install-Dependencies -ScriptRoot $ScriptRoot
 

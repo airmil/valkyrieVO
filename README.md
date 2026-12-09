@@ -6,16 +6,20 @@ Valkyrie custom scenario tool for Fantasy Flight Board Games.
 - Information: https://github.com/NPBruce/valkyrie/wiki
 - Discord server for community support: https://discord.gg/yrVeSVt
 
-## ValkyrieVO for Windows
+## ValkyrieVO
 
 ValkyrieVO is a fork of Valkyrie that adds offline voice-over to scenario introductions, cutscenes, text overlays, and in-game event dialogs.
 
-### Install and play
+### Windows
 
 - **Installer:** Run `ValkyrieVO-Setup.exe`. It installs the game and voice model in `%LOCALAPPDATA%\Programs\ValkyrieVO` for the current Windows user and adds a Start Menu shortcut and an uninstall entry.
 - **Portable ZIP:** Extract the complete archive and launch `windows\valkyrie.exe`. Keep the executable, `valkyrie_Data`, and the other extracted files together.
 
 The Windows builds are unsigned, so SmartScreen may show **Unknown publisher**.
+
+### Linux x86_64
+
+Extract the complete Linux archive and launch `./valkyrie` from the extracted directory. The package includes Piper and its voice model for offline English narration. Scenario recordings also play on Linux when available for the selected text and language.
 
 ### Voice-over
 
@@ -29,7 +33,11 @@ The Windows builds are unsigned, so SmartScreen may show **Unknown publisher**.
 
 Piper generates speech when text appears. The scenario starts without waiting for voice generation, and longer passages can start playing while later phrases are generated.
 
-Generated English clips are saved as WAV files in `%LOCALAPPDATA%\Valkyrie\Narration\libritts-r-v1` on the PC that runs the game. The same text with the same voice reuses its WAV across sessions. A new combination of text and voice generates a new file.
+Generated English clips are saved as WAV files in `%LOCALAPPDATA%\Valkyrie\Narration\libritts-r-v1` on Windows and under the user’s local application data directory on Linux. The same text with the same voice reuses its WAV across sessions. A new combination of text and voice generates a new file.
+
+### Build for Linux x86_64
+
+The GitHub Actions build workflow produces a Linux archive when **Build Linux** is selected. For local cross-builds on Windows, install the Unity Linux Build Support (Mono) module and make Python 3.8 or later available as `python`. Run the same PowerShell build script with `BUILD_LINUX` set to `true` and the other platform flags set to `false`.
 
 ### Build for Windows
 
