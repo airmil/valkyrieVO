@@ -151,7 +151,7 @@ if "%BUILD_WINDOWS%"=="true" (
 
 if "%BUILD_MAC%"=="true" (
     echo [%TIME%] Building for macOS...
-    Unity -batchmode -quit -projectPath "%~dp0unity" -buildTarget OSXUniversal -buildOSXUniversalPlayer ..\build\macos\Valkyrie.app
+    Unity -batchmode -quit -projectPath "%~dp0..\unity" -buildTarget OSXUniversal -buildOSXUniversalPlayer ..\build\macos\Valkyrie.app
     set BUILD_STATUS=!ERRORLEVEL!
     copy %LOCALAPPDATA%\Unity\Editor\Editor.log .\build\Editor_valkyrie-macos.log
     if !BUILD_STATUS! NEQ 0 (
@@ -164,7 +164,7 @@ if "%BUILD_MAC%"=="true" (
 
 if "%BUILD_LINUX%"=="true" (
     echo [%TIME%] Building for Linux...
-    Unity -batchmode -quit -projectPath "%~dp0unity" -buildLinux64Player ..\build\linux\valkyrie
+    Unity -batchmode -quit -projectPath "%~dp0..\unity" -buildLinux64Player ..\build\linux\valkyrie
     set BUILD_STATUS=!ERRORLEVEL!
     copy %LOCALAPPDATA%\Unity\Editor\Editor.log .\build\Editor_valkyrie-linux.log
     if !BUILD_STATUS! NEQ 0 (
@@ -177,7 +177,7 @@ if "%BUILD_LINUX%"=="true" (
 
 if "%BUILD_ANDROID%"=="true" (
     echo [%TIME%] Building for Android...
-    Unity -batchmode -quit -projectPath "%~dp0unity" -executeMethod PerformBuild.CommandLineBuildAndroid +buildlocation "%~dp0build\android\Valkyrie-android.apk"
+    Unity -batchmode -quit -projectPath "%~dp0..\unity" -buildTarget Android -executeMethod PerformBuild.CommandLineBuildAndroid +buildlocation "%~dp0..\build\android\Valkyrie-android.apk"
     set BUILD_STATUS=!ERRORLEVEL!
     copy %LOCALAPPDATA%\Unity\Editor\Editor.log .\build\Editor_valkyrie-android.log
     echo [%TIME%] Android build finished with status: !BUILD_STATUS!. Log: .\build\Editor_valkyrie-android.log
@@ -190,14 +190,14 @@ if "%BUILD_ANDROID%"=="true" (
 
     rem delete the META-INF from the apk
     echo [%TIME%] Processing APK...
-    7z -tzip d "%~dp0build\android\Valkyrie-android.apk" META-INF
+    7z -tzip d "%~dp0..\build\android\Valkyrie-android.apk" META-INF
     rem jarsigner comes form the JDK
     echo [%TIME%] Signing APK...
-    jarsigner -keystore "%~dp0unity\user.keystore" -storepass valkyrie -keypass valkyrie "%~dp0build\android\Valkyrie-android.apk" com.bruce.valkyrie
-    jarsigner -verify -verbose -certs "%~dp0build\android\Valkyrie-android.apk"
+    jarsigner -keystore "%~dp0..\unity\user.keystore" -storepass valkyrie -keypass valkyrie "%~dp0..\build\android\Valkyrie-android.apk" com.bruce.valkyrie
+    jarsigner -verify -verbose -certs "%~dp0..\build\android\Valkyrie-android.apk"
     rem zipalign comes from the android build tools
     echo [%TIME%] Aligning APK...
-    zipalign -v 4 "%~dp0build\android\Valkyrie-android.apk" "%~dp0build\Valkyrie-android-%OutputVersion%.apk"
+    zipalign -v 4 "%~dp0..\build\android\Valkyrie-android.apk" "%~dp0..\build\Valkyrie-android-%OutputVersion%.apk"
     echo [%TIME%] Android post-processing complete.
 )
 
@@ -239,16 +239,16 @@ if "%BUILD_WINDOWS%"=="true" (
 rem create macos tar ball
 if "%BUILD_MAC%"=="true" (
     echo [%TIME%] Compressing macOS build...
-    7z a "%~dp0build\batchMac\valkyrie-macos-%OutputVersion%.tar" "%~dp0build\batchMac\*" -r
-    7z a "%~dp0build\valkyrie-macos-%OutputVersion%.tar.gz" "%~dp0build\batchMac\valkyrie-macos-%OutputVersion%.tar"
-    del "%~dp0build\batchMac\valkyrie-macos-%OutputVersion%.tar"
+    python "%~dp0package-desktop.py" mac "build\batchMac\Valkyrie.app" "build\valkyrie-macos-%OutputVersion%.tar.gz"
+    if errorlevel 1 exit /b 1
 )
 rem create linux tar ball
 if "%BUILD_LINUX%"=="true" (
     echo [%TIME%] Compressing Linux build...
-    7z a "%~dp0build\batchLinux\valkyrie-linux-%OutputVersion%.tar" "%~dp0build\batchLinux\*" -r
-    7z a "%~dp0build\valkyrie-linux-%OutputVersion%.tar.gz" "%~dp0build\batchLinux\valkyrie-linux-%OutputVersion%.tar"
-    del "%~dp0build\batchLinux\valkyrie-linux-%OutputVersion%.tar"
+    pwsh -NoProfile -File "%~dp0prepare-narration.ps1" -TargetPlatform Linux -Destination "build\batchLinux\valkyrie-linux-%OutputVersion%\valkyrie_Data\StreamingAssets\Narration"
+    if errorlevel 1 exit /b 1
+    python "%~dp0package-desktop.py" linux "build\batchLinux\valkyrie-linux-%OutputVersion%" "build\valkyrie-linux-%OutputVersion%.tar.gz"
+    if errorlevel 1 exit /b 1
 )
 rem move apk
 IF EXIST android\test.apk move android\test.apk valkyrie-android-%OutputVersion%.apk

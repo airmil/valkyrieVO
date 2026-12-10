@@ -85,11 +85,8 @@ function Build-Unity {
     if (![string]::IsNullOrEmpty($BuildMethod)) {
         $UnityArgs += "-executeMethod"
         $UnityArgs += $BuildMethod
-        # Android specific arg for the method
-        if ($PlatformName -eq "Android") {
-            $UnityArgs += "+buildlocation"
-            $UnityArgs += $OutputPath
-        }
+        $UnityArgs += "+buildlocation"
+        $UnityArgs += $OutputPath
     }
 
     # Add log file argument
@@ -98,7 +95,10 @@ function Build-Unity {
 
     Write-Log "Running Unity with args: $UnityArgs"
 
-    $UnityProcess = Start-Process -FilePath $UnityExe -ArgumentList $UnityArgs -NoNewWindow -PassThru
+    $ProcessInfo = [System.Diagnostics.ProcessStartInfo]::new($UnityExe)
+    $ProcessInfo.UseShellExecute = $false
+    foreach ($Argument in $UnityArgs) { $ProcessInfo.ArgumentList.Add($Argument) }
+    $UnityProcess = [System.Diagnostics.Process]::Start($ProcessInfo)
     $UnityProcess.WaitForExit()
 
     if ($UnityProcess.ExitCode -ne 0) {
@@ -141,6 +141,7 @@ function Get-BuildConfiguration {
         BuildMac     = if ($env:BUILD_MAC) { $env:BUILD_MAC } else { "true" }
         BuildLinux   = if ($env:BUILD_LINUX) { $env:BUILD_LINUX } else { "true" }
         BuildAndroid = if ($env:BUILD_ANDROID) { $env:BUILD_ANDROID } else { "true" }
+        BuildIOS     = $env:BUILD_IOS -eq "true"
     }
 
     Write-Log "--- Build Configuration ---" -Color "Cyan"
@@ -206,7 +207,7 @@ function Initialize-BuildDirectories {
 
     Write-Log "Cleaning up previous builds..."
     $BuildDir = Join-Path $ScriptRoot "build"
-    $DirsToClean = @("android", "batch", "batchMac", "batchLinux", "macos", "win", "linux")
+    $DirsToClean = @("android", "batch", "batchMac", "batchLinux", "macos", "win", "linux", "ios")
 
     foreach ($Dir in $DirsToClean) {
         $Path = Join-Path $BuildDir $Dir
@@ -287,18 +288,18 @@ function Package-Artifacts {
 
     if ($Config.BuildMac -eq "true") {
         Write-Log "Compressing macOS build..."
-        $MacTar = "$BuildDir\batchMac\valkyrie-macos-$Version.tar"
-        Invoke-CommandChecked { 7z a $MacTar "$BuildDir\batchMac\*" -r } "7z macOS tar failed"
-        Invoke-CommandChecked { 7z a "$BuildDir\valkyrie-macos-$Version.tar.gz" $MacTar } "7z macOS gzip failed"
-        Remove-Item $MacTar
+        Invoke-CommandChecked {
+            python "$PSScriptRoot\package-desktop.py" mac "$BuildDir\batchMac\Valkyrie.app" "$BuildDir\valkyrie-macos-$Version.tar.gz"
+        } "macOS packaging failed"
     }
 
     if ($Config.BuildLinux -eq "true") {
         Write-Log "Compressing Linux build..."
-        $LinuxTar = "$BuildDir\batchLinux\valkyrie-linux-$Version.tar"
-        Invoke-CommandChecked { 7z a $LinuxTar "$BuildDir\batchLinux\*" -r } "7z Linux tar failed"
-        Invoke-CommandChecked { 7z a "$BuildDir\valkyrie-linux-$Version.tar.gz" $LinuxTar } "7z Linux gzip failed"
-        Remove-Item $LinuxTar
+        $LinuxStage = "$BuildDir\batchLinux\valkyrie-linux-$Version"
+        & "$PSScriptRoot\prepare-narration.ps1" -TargetPlatform Linux -Destination "$LinuxStage\valkyrie_Data\StreamingAssets\Narration"
+        Invoke-CommandChecked {
+            python "$PSScriptRoot\package-desktop.py" linux $LinuxStage "$BuildDir\valkyrie-linux-$Version.tar.gz"
+        } "Linux packaging failed"
     }
 
 
@@ -326,7 +327,7 @@ $Config = Get-BuildConfiguration
 
 $UnityExe = Setup-Environment -Config $Config -ScriptRoot $ScriptRoot
 
-$BuildDir = Initialize-BuildDirectories -ScriptRoot $ScriptRoot -Version $Version
+$BuildDir = Initialize-BuildDirectories -ScriptRoot $ScriptRoot -Version $OutputVersion
 
 Install-Dependencies -ScriptRoot $ScriptRoot
 
@@ -361,6 +362,7 @@ if ($Config.BuildLinux -eq "true") {
     Build-Unity -PlatformName "Linux" `
         -OutputPath "$BuildDir\linux\valkyrie" `
         -LogFile "$BuildDir\Editor_valkyrie-linux.log" `
+        -BuildTarget "Linux64" `
         -BuildPlayerOption "-buildLinux64Player" `
         -UnityProject $UnityProject `
         -UnityExe $UnityExe
@@ -372,24 +374,39 @@ if ($Config.BuildAndroid -eq "true") {
     Build-Unity -PlatformName "Android" `
         -OutputPath $ApkPath `
         -LogFile "$BuildDir\Editor_valkyrie-android.log" `
+        -BuildTarget "Android" `
         -BuildMethod "PerformBuild.CommandLineBuildAndroid" `
         -UnityProject $UnityProject `
         -UnityExe $UnityExe
 
-    Write-Log "Processing APK..."
-    Invoke-CommandChecked { 7z -tzip d $ApkPath META-INF } "7z failed to delete META-INF"
-
-    Write-Log "Signing APK..."
+    Write-Log "Aligning and signing APK..."
+    $AlignedApk = "$BuildDir\android\Valkyrie-aligned.apk"
+    $SignedApk = "$BuildDir\Valkyrie-android-$OutputVersion.apk"
     $Keystore = Join-Path $UnityProject "user.keystore"
+    Invoke-CommandChecked { zipalign -f 4 $ApkPath $AlignedApk } "Zipalign failed"
     Invoke-CommandChecked {
-        jarsigner -keystore $Keystore -storepass valkyrie -keypass valkyrie $ApkPath com.bruce.valkyrie
-    } "Jarsigner failed"
-    Invoke-CommandChecked { jarsigner -verify -verbose -certs $ApkPath } "Jarsigner verify failed"
-
-    Write-Log "Aligning APK..."
-    $AlignedApk = "$BuildDir\Valkyrie-android-$OutputVersion.apk"
-    Invoke-CommandChecked { zipalign -v 4 $ApkPath $AlignedApk } "Zipalign failed"
+        apksigner sign --ks $Keystore --ks-key-alias com.bruce.valkyrie --ks-pass pass:valkyrie --key-pass pass:valkyrie --out $SignedApk $AlignedApk
+    } "APK signing failed"
+    Invoke-CommandChecked { apksigner verify --verbose $SignedApk } "APK signature verification failed"
     Write-Log "Android post-processing complete."
+}
+
+if ($Config.BuildIOS) {
+    $XcodeProject = "$BuildDir\ios\ValkyrieVO"
+    Build-Unity -PlatformName "iOS" `
+        -OutputPath $XcodeProject `
+        -LogFile "$BuildDir\Editor_valkyrie-ios.log" `
+        -BuildTarget "iOS" `
+        -BuildMethod "PerformBuild.CommandLineBuildIOS" `
+        -UnityProject $UnityProject `
+        -UnityExe $UnityExe
+
+    if (-not (Test-Path "$XcodeProject\Unity-iPhone.xcodeproj\project.pbxproj")) {
+        throw "Unity did not export the iOS Xcode project."
+    }
+    $XcodeZip = "$BuildDir\valkyrie-ios-xcode-$OutputVersion.zip"
+    Remove-Item -LiteralPath $XcodeZip -ErrorAction SilentlyContinue
+    Invoke-CommandChecked { 7z a -tzip $XcodeZip $XcodeProject } "iOS Xcode project packaging failed"
 }
 
 Package-Artifacts -BuildDir $BuildDir -Version $OutputVersion -Config $Config

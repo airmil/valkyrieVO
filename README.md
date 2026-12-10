@@ -6,21 +6,30 @@ Valkyrie custom scenario tool for Fantasy Flight Board Games.
 - Information: https://github.com/NPBruce/valkyrie/wiki
 - Discord server for community support: https://discord.gg/yrVeSVt
 
-## ValkyrieVO for Windows
+## ValkyrieVO
 
 ValkyrieVO is a fork of Valkyrie that adds offline voice-over to scenario introductions, cutscenes, text overlays, and in-game event dialogs.
 
-### Install and play
+### Windows
 
 - **Installer:** Run `ValkyrieVO-Setup.exe`. It installs the game and voice model in `%LOCALAPPDATA%\Programs\ValkyrieVO` for the current Windows user and adds a Start Menu shortcut and an uninstall entry.
 - **Portable ZIP:** Extract the complete archive and launch `windows\valkyrie.exe`. Keep the executable, `valkyrie_Data`, and the other extracted files together.
 
 The Windows builds are unsigned, so SmartScreen may show **Unknown publisher**.
 
+### Linux x86_64
+
+Extract the complete Linux archive and launch `./valkyrie` from the extracted directory. The package includes Piper and its voice model for offline English narration. Scenario recordings also play on Linux when available for the selected text and language.
+
+### macOS and Android
+
+- **macOS:** Extract the complete archive and open `Valkyrie.app`. Narration uses the system voice selected in macOS settings.
+- **Android:** Install the APK from the build artifacts. Generated narration requires Android 5.0 or later and an installed offline text-to-speech voice for the language of the text.
+
 ### Voice-over
 
 - Toggle **Voice-over** in **Options** or in the in-game menu. The setting is saved. Voice-over is enabled by default for new configurations and plays independently of the Effects volume.
-- English text uses the bundled Piper LibriTTS-R voice model. Other languages use an installed Windows voice matching the text language when available, with the default Windows voice as a fallback.
+- On Windows and Linux, English text uses the bundled Piper LibriTTS-R voice model. Other languages use an installed Windows voice matching the text language when available, with the default Windows voice as a fallback.
 - Map passages have their own narrator. Cutscenes use **K** by default, **H** for action, and **F** for suspense. Quoted dialogue uses character voices and a slower pace. The game uses punctuation and wording to vary the delivery.
 - Event dialogs offer **Replay narration** and **Stop narration**. Scenario recordings take priority over generated narration. This covers audio assets named `.text`, `.uitext`, or `.narration` before the audio extension and cataloged recordings in 14 published scenarios, including *A Strain on Reality* and *Possessed 1.2*. For cataloged tracks, the game matches the recording to the language and text of that screen.
 - In *Mansions of Madness*, narration reads the six attribute symbols as Strength, Agility, Observation, Lore, Influence, and Will. Monster spawns and scenario events that explicitly mention a spawn play a short cue through the effects channel.
@@ -29,7 +38,15 @@ The Windows builds are unsigned, so SmartScreen may show **Unknown publisher**.
 
 Piper generates speech when text appears. The scenario starts without waiting for voice generation, and longer passages can start playing while later phrases are generated.
 
-Generated English clips are saved as WAV files in `%LOCALAPPDATA%\Valkyrie\Narration\libritts-r-v1` on the PC that runs the game. The same text with the same voice reuses its WAV across sessions. A new combination of text and voice generates a new file.
+Generated English clips are saved as WAV files in `%LOCALAPPDATA%\Valkyrie\Narration\libritts-r-v1` on Windows and under the user’s local application data directory on Linux. The same text with the same voice reuses its WAV across sessions. A new combination of text and voice generates a new file.
+
+### Build for Linux x86_64
+
+The GitHub Actions workflow can build Windows, macOS, Linux, Android, and iOS in one run. Select each platform and leave **Create release** disabled to collect artifacts without publishing a release. For local cross-builds on Windows, install the Unity Linux Build Support (Mono) module and make Python 3.8 or later available as `python`. Run the same PowerShell build script with `BUILD_LINUX` set to `true` and the other platform flags set to `false`.
+
+### Build for iOS
+
+Select **Build iOS (unsigned)** to export the Xcode project and compile an unsigned iPhone app in CI. To install on a device or distribute through TestFlight, open the exported project in Xcode and configure signing with your Apple team and bundle identifier.
 
 ### Build for Windows
 

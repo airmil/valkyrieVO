@@ -41,6 +41,19 @@ class PerformBuild
         return names.ToArray();
     }
 
+    static void CommandLineBuildIOS()
+    {
+        string[] scenes = GetBuildScenes();
+        string path = GetBuildLocation(BuildTarget.iOS);
+        if (scenes.Length == 0 || string.IsNullOrEmpty(path))
+            throw new System.InvalidOperationException("iOS requires enabled scenes and an Xcode output path.");
+
+        PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.iOS, "com.airmil.valkyrievo");
+        var report = BuildPipeline.BuildPlayer(scenes, path, BuildTarget.iOS, BuildOptions.None);
+        if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+            throw new System.InvalidOperationException("The iOS Xcode project export failed.");
+    }
+
     [UnityEditor.MenuItem("Perform Build/Android Command Line Build")]
     static void CommandLineBuildAndroid()
     {
@@ -61,7 +74,8 @@ class PerformBuild
         (new FileInfo(path)).Directory.Create();
 
         Debug.Log(string.Format("Switching Build Target to {0}", "Android"));
-        EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
+        if (!Application.isBatchMode)
+            EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
 
         // automatically set build system to internal, as gradle is not working (see #882)
         //EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Internal;
@@ -75,7 +89,7 @@ class PerformBuild
             Debug.Log("Build succeeded: " + summary.totalSize + " bytes");
         }
 
-        if (summary.result == UnityEditor.Build.Reporting.BuildResult.Failed)
+        if (summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
         {
             Debug.Log("Build failed");
             EditorApplication.Exit(1);

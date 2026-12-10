@@ -77,9 +77,14 @@ public class Audio : MonoBehaviour
         if (!focused && !Application.runInBackground) Narration.Stop();
     }
 
+    private void OnApplicationPause(bool paused)
+    {
+        if (paused) Narration.Stop();
+    }
+
     private void OnDisable()
     {
-        Narration.Stop();
+        Narration.Shutdown();
         if (spawnCue != null) Destroy(spawnCue);
     }
 

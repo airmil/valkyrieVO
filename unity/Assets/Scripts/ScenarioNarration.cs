@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -36,9 +37,20 @@ public sealed class ScenarioNarration
     private Process speechProcess;
     private Task inputTask;
     private NeuralNarration neural;
+    private AndroidJavaObject androidSpeech;
 
-    public static bool IsSupported => Application.platform == RuntimePlatform.WindowsPlayer
+    private static bool SupportsWindowsSpeech => Application.platform == RuntimePlatform.WindowsPlayer
         || Application.platform == RuntimePlatform.WindowsEditor;
+
+    public static bool IsLinux => Application.platform == RuntimePlatform.LinuxPlayer
+        || Application.platform == RuntimePlatform.LinuxEditor;
+
+    private static bool IsMac => Application.platform == RuntimePlatform.OSXPlayer
+        || Application.platform == RuntimePlatform.OSXEditor;
+
+    private static bool IsAndroid => Application.platform == RuntimePlatform.Android;
+
+    public static bool IsSupported => SupportsWindowsSpeech || IsLinux || IsMac || IsAndroid;
 
     public static bool IsEnabled(IniData config)
     {
@@ -131,9 +143,12 @@ public sealed class ScenarioNarration
     private void StartSpeech(SpeechRequest request, AudioSource source)
     {
         current = request;
-        if (IsEnglish(request.language))
+        if ((SupportsWindowsSpeech || IsLinux) && IsEnglish(request.language))
             neural = NeuralNarration.TryStart(source, request.text, request.style, request.cutscene);
-        if (neural == null) StartWindowsSpeech(request);
+        if (neural != null) return;
+        if (IsAndroid) StartAndroidSpeech(request);
+        else if (IsMac || SupportsWindowsSpeech) StartDesktopSpeech(request);
+        else current = null;
     }
 
     public static bool IsRecordedTrack(string questPath, string track, string[] addedComponents = null)
@@ -207,12 +222,51 @@ public sealed class ScenarioNarration
             || (language != null && language.StartsWith("en-", StringComparison.OrdinalIgnoreCase));
     }
 
-    private void StartWindowsSpeech(SpeechRequest request)
+    private void StartAndroidSpeech(SpeechRequest request)
     {
         try
         {
-            string shell = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
-            StartProcess(shell, SpeechArguments, JsonUtility.ToJson(request));
+            if (androidSpeech == null)
+            {
+                using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+                    androidSpeech = new AndroidJavaObject("com.bruce.valkyrie.OfflineNarration", activity);
+            }
+
+            androidSpeech.Call("speak", request.text, GetLanguageTag(request.language), request.rate, request.pitch);
+        }
+        catch (AndroidJavaException ex)
+        {
+            current = null;
+            ValkyrieDebug.Log("Warning: Unable to start Android narration: " + ex.Message);
+        }
+    }
+
+    private static string GetLanguageTag(string language)
+    {
+        if (string.IsNullOrWhiteSpace(language)) return "en";
+        foreach (CultureInfo culture in CultureInfo.GetCultures(CultureTypes.NeutralCultures))
+        {
+            if (string.Equals(culture.EnglishName, language, StringComparison.OrdinalIgnoreCase))
+                return culture.Name;
+        }
+        return language.Replace('_', '-');
+    }
+
+    private void StartDesktopSpeech(SpeechRequest request)
+    {
+        try
+        {
+            if (IsMac)
+            {
+                int rate = (int)Math.Round(180 * request.rate);
+                StartProcess("/usr/bin/say", "-r " + rate, request.text);
+            }
+            else
+            {
+                string shell = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
+                StartProcess(shell, SpeechArguments, JsonUtility.ToJson(request));
+            }
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException || ex is IOException)
         {
@@ -252,10 +306,19 @@ public sealed class ScenarioNarration
             neural = null;
             if (!started)
             {
-                ValkyrieDebug.Log("Warning: Neural narration failed, using the Windows voice.");
-                StartWindowsSpeech(current);
-                return;
+                ValkyrieDebug.Log("Warning: Neural narration failed.");
+                if (SupportsWindowsSpeech)
+                {
+                    StartDesktopSpeech(current);
+                    return;
+                }
             }
+            current = null;
+        }
+
+        if (androidSpeech != null && current != null)
+        {
+            if (androidSpeech.Call<bool>("isActive")) return;
             current = null;
         }
 
@@ -264,7 +327,7 @@ public sealed class ScenarioNarration
             if (!speechProcess.HasExited) return;
 
             if (speechProcess.ExitCode != 0)
-                ValkyrieDebug.Log("Warning: Windows could not play scenario narration (exit code " + speechProcess.ExitCode + ").");
+                ValkyrieDebug.Log("Warning: System voice could not play scenario narration (exit code " + speechProcess.ExitCode + ").");
             StopSpeech();
         }
 
@@ -291,9 +354,19 @@ public sealed class ScenarioNarration
         StopSpeech();
     }
 
+    public void Shutdown()
+    {
+        Stop();
+        if (androidSpeech == null) return;
+        androidSpeech.Call("close");
+        androidSpeech.Dispose();
+        androidSpeech = null;
+    }
+
     private void StopSpeech()
     {
         current = null;
+        androidSpeech?.Call("stop");
         neural?.Dispose();
         neural = null;
         CloseProcess();

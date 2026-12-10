@@ -1,10 +1,5 @@
 name: Build and optionally release
-description: |
-  This workflow builds the Valkyrie project using Unity and optionally creates a release on GitHub.
-  The build artifacts are uploaded as artifacts and can be used in the release step if requested.
 run-name: Valkyrie build triggered by ${{ github.actor }}
-env:
-  JAVA_HOME: C:\hostedtoolcache\windows\Java_Corretto_jdk\8.462.08-1\x64
 on:
   workflow_dispatch:
     inputs:
@@ -25,6 +20,11 @@ on:
         type: boolean
       buildAndroid:
         description: 'Build Android'
+        required: false
+        default: false
+        type: boolean
+      buildIOS:
+        description: 'Build iOS (unsigned)'
         required: false
         default: false
         type: boolean
@@ -81,7 +81,7 @@ jobs:
             path: build_version.txt
 
       - name: Set up JDK 8
-        uses: actions/setup-java@v3
+        uses: actions/setup-java@v5
         with:
           java-version: '8'
           distribution: 'corretto'
@@ -121,6 +121,14 @@ jobs:
           unity-modules: "android"
           install-path: "C:/Program Files"
 
+      - name: Setup Unity iOS Module
+        if: ${{ inputs.buildIOS }}
+        uses: seinsinnes/setup-unity@v1.1.0
+        with:
+          unity-version: ${{ env.UNITY_VERSION }}
+          unity-modules: ios
+          install-path: "C:/Program Files"
+
       #Activate requires unity account creds for unity license checkout.
       - name: Activate Unity
         uses: kuler90/activate-unity@v1
@@ -132,34 +140,23 @@ jobs:
       - name: Move unity to expected location
         run: Rename-Item "C:/Program Files/${{ env.UNITY_VERSION }}" Unity
 
-      #Remove all pre-installed android sdk build tool versions except 28.0.3
-      #Get-ChildItem -Path "C:/Android/android-sdk/build-tools" -Exclude 28.0.3,29.0.2 | Remove-Item -Recurse -Force
-      - name: Remove unwanted android sdk build tool versions
-        if: ${{ github.event.inputs.buildAndroid == 'true' || github.event.inputs.buildAndroid == '' }}
+      - name: Install Android SDK 29 for Unity
+        if: ${{ inputs.buildAndroid }}
+        shell: pwsh
         run: |
-              Move-Item -Path C:/Android/android-sdk/build-tools/* -Destination c:/windows/temp
-              Get-ChildItem -Path "C:/Android/android-sdk/build-tools"
+          $runnerSdk = $env:ANDROID_HOME
+          $sdkManager = Join-Path $runnerSdk 'cmdline-tools/latest/bin/sdkmanager.bat'
+          $unitySdk = 'C:/Program Files/Unity/Editor/Data/PlaybackEngines/AndroidPlayer/SDK'
+          $unityLicenses = Join-Path $unitySdk 'licenses'
+          New-Item -ItemType Directory -Force $unityLicenses | Out-Null
+          Copy-Item (Join-Path $runnerSdk 'licenses/*') $unityLicenses -Force
+          $env:JAVA_HOME = $env:JAVA_HOME_17_X64
+          & $sdkManager "--sdk_root=$unitySdk" 'platforms;android-29' 'build-tools;28.0.3'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "ANDROID_SDK_ROOT=$unitySdk" >> $env:GITHUB_ENV
 
-      #Remove all pre-installed android sdk platform versions except 29
-      #Get-ChildItem -Path "C:/Android/android-sdk/platforms" -Exclude android-29 | Remove-Item -Recurse -Force
-      - name: Remove unwanted android sdk platform versions
-        if: ${{ github.event.inputs.buildAndroid == 'true' || github.event.inputs.buildAndroid == '' }}
-        run: |
-              Move-Item -Path C:/Android/android-sdk/platforms/* -Destination c:/windows/temp
-              Get-ChildItem -Path "C:/Android/android-sdk/platforms"
-      #Android managesdk requires java 17
-      - uses: actions/setup-java@v5
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-      #Download and extract android sdk platform and build tools
-      #Download and extract android sdk platform and build tools
-      - name: Install android sdk platform and build tools
-        if: ${{ github.event.inputs.buildAndroid == 'true' || github.event.inputs.buildAndroid == '' }}
-        run: |
-              C:/Android/android-sdk/cmdline-tools/latest/bin/sdkmanager.bat "platforms;android-29"
-              C:/Android/android-sdk/cmdline-tools/latest/bin/sdkmanager.bat "build-tools;28.0.3" "build-tools;29.0.2" "cmdline-tools;latest" "tools"
       - name: Install NSIS
+        if: ${{ inputs.buildWindows }}
         run: |
           choco install nsis -y
           echo "C:\Program Files (x86)\NSIS" >> $env:GITHUB_PATH
@@ -191,41 +188,46 @@ jobs:
             test-results.xml
             test-results.log
 
-      #Run build script
-      #Run build script
+      - name: Set up Python for desktop packaging
+        if: ${{ inputs.buildLinux || inputs.buildMac }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Run build PowerShell script
-        run: pwsh -File ${{ github.workspace }}/workflowscripts/build.ps1
+        run: pwsh -File ${{ github.workspace }}/workflowScripts/build.ps1
         env:
           PACKAGE_VERSION: ${{ env.RELEASE_NAME }}
           BUILD_WINDOWS: ${{ github.event.inputs.buildWindows == 'true' || github.event.inputs.buildWindows == '' }}
           BUILD_MAC: ${{ github.event.inputs.buildMac == 'true' || github.event.inputs.buildMac == '' }}
           BUILD_LINUX: ${{ github.event.inputs.buildLinux == 'true' || github.event.inputs.buildLinux == '' }}
           BUILD_ANDROID: ${{ github.event.inputs.buildAndroid == 'true' || github.event.inputs.buildAndroid == '' }}
+          BUILD_IOS: ${{ inputs.buildIOS }}
 
 
       - name: Archive windows unity build log
-        if: ${{ github.event.inputs.buildWindows == 'true' || github.event.inputs.buildWindows == '' }}
+        if: ${{ always() && inputs.buildWindows }}
         uses: actions/upload-artifact@v4
         with:
           name: windows-unity-build-log
           path: ${{ github.workspace }}/build/Editor_valkyrie-windows.log
 
       - name: Archive macos unity build log
-        if: ${{ github.event.inputs.buildMac == 'true' || github.event.inputs.buildMac == '' }}
+        if: ${{ always() && inputs.buildMac }}
         uses: actions/upload-artifact@v4
         with:
           name: macos-unity-build-log
           path: ${{ github.workspace }}/build/Editor_valkyrie-macos.log
 
       - name: Archive linux unity build log
-        if: ${{ github.event.inputs.buildLinux == 'true' || github.event.inputs.buildLinux == '' }}
+        if: ${{ always() && inputs.buildLinux }}
         uses: actions/upload-artifact@v4
         with:
           name: linux-unity-build-log
           path: ${{ github.workspace }}/build/Editor_valkyrie-linux.log
 
       - name: Archive android unity build log
-        if: ${{ github.event.inputs.buildAndroid == 'true' || github.event.inputs.buildAndroid == '' }}
+        if: ${{ always() && inputs.buildAndroid }}
         uses: actions/upload-artifact@v4
         with:
           name: android-unity-build-log
@@ -258,6 +260,7 @@ jobs:
         with:
           name: macos-unity-build
           path: ${{ github.workspace }}/build/valkyrie-macos-${{ env.RELEASE_NAME }}.tar.gz
+          if-no-files-found: error
 
       - name: Archive linux build
         if: ${{ github.event.inputs.buildLinux == 'true' || github.event.inputs.buildLinux == '' }}
@@ -265,6 +268,7 @@ jobs:
         with:
           name: linux-unity-build
           path: ${{ github.workspace }}/build/valkyrie-linux-${{ env.RELEASE_NAME }}.tar.gz
+          if-no-files-found: error
 
       - name: Archive android build
         if: ${{ github.event.inputs.buildAndroid == 'true' || github.event.inputs.buildAndroid == '' }}
@@ -272,6 +276,66 @@ jobs:
         with:
           name: android-unity-build
           path: ${{ github.workspace }}/build/Valkyrie-android-${{ env.RELEASE_NAME }}.apk
+          if-no-files-found: error
+      - name: Upload iOS Unity log
+        if: ${{ always() && inputs.buildIOS }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-unity-build-log
+          path: build/Editor_valkyrie-ios.log
+
+      - name: Upload Xcode project
+        if: ${{ inputs.buildIOS }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-xcode-project
+          path: build/valkyrie-ios-xcode-${{ env.RELEASE_NAME }}.zip
+          if-no-files-found: error
+
+  BuildIOS:
+    if: ${{ inputs.buildIOS }}
+    needs: Build
+    runs-on: macos-15
+    steps:
+      - name: Download Xcode project
+        uses: actions/download-artifact@v4
+        with:
+          name: ios-xcode-project
+          path: exported
+
+      - name: Compile unsigned iOS application
+        shell: bash
+        run: |
+          unzip -q exported/valkyrie-ios-xcode-*.zip -d exported
+          xcodebuild \
+            -project exported/ValkyrieVO/Unity-iPhone.xcodeproj \
+            -scheme Unity-iPhone -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath derived \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            IPHONEOS_DEPLOYMENT_TARGET=15.0 build 2>&1 | tee xcodebuild.log
+          products=derived/Build/Products/Release-iphoneos
+          shopt -s nullglob
+          apps=("$products"/*.app)
+          if [[ ${#apps[@]} -ne 1 ]]; then
+            echo "Expected exactly one iOS app bundle in $products" >&2
+            exit 1
+          fi
+          tar -czf valkyrie-ios-unsigned.tar.gz -C "$products" "$(basename "${apps[0]}")"
+
+      - name: Upload unsigned iOS application
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-build
+          path: valkyrie-ios-unsigned.tar.gz
+          if-no-files-found: error
+
+      - name: Upload Xcode build log
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-xcode-build-log
+          path: xcodebuild.log
+
   Release:
     if: ${{ github.event.inputs.create_release == 'true' }}
     needs: Build
