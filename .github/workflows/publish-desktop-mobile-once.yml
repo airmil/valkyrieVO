@@ -1,0 +1,50 @@
+name: Publish ValkyrieVO Linux, Android and macOS release
+on:
+  push:
+    branches: [cross-platform-narration-ci]
+    paths: [.github/workflows/publish-desktop-mobile-once.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  Publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download verified platform build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48672888803
+          pattern: '{linux,macos,android}-unity-build'
+          path: release-assets
+      - name: Validate and publish the three packages
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          shopt -s nullglob
+          linux=(release-assets/linux-unity-build/valkyrie-linux-*.tar.gz)
+          macos=(release-assets/macos-unity-build/valkyrie-macos-*.tar.gz)
+          android=(release-assets/android-unity-build/Valkyrie-android-*.apk)
+          [[ ${#linux[@]} = 1 && ${#macos[@]} = 1 && ${#android[@]} = 1 ]]
+          tar -tzf "${linux[0]}" > linux-contents.txt
+          tar -tzf "${macos[0]}" > macos-contents.txt
+          grep -Eq '/valkyrie$' linux-contents.txt
+          grep -Eq 'Valkyrie\.app/Contents/MacOS/[^/]+$' macos-contents.txt
+          unzip -tq "${android[0]}"
+          assets=("${linux[0]}" "${macos[0]}" "${android[0]}")
+          sha256sum "${assets[@]}"
+          tag=v3.28-cross-platform
+          cat > release-notes.md <<'NOTES'
+          ValkyrieVO 3.28 builds for Linux x86_64, Android and macOS.
+
+          - **Linux:** Extract the complete archive and launch `./valkyrie`. The package includes Piper for offline English narration.
+          - **Android:** Install the APK and select an installed offline text-to-speech voice for narration.
+          - **macOS:** Extract the complete archive and open `Valkyrie.app`. Narration uses the system voice.
+          NOTES
+          gh release create "$tag" "${assets[@]}" --draft \
+            --verify-tag \
+            --title 'ValkyrieVO 3.28 for Linux, Android and macOS' --notes-file release-notes.md
+          gh release edit "$tag" --draft=false --latest=false
