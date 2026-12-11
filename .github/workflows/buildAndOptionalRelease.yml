@@ -352,6 +352,7 @@ jobs:
             mv "$crashlytics_header.tmp" "$crashlytics_header"
           fi
           project=exported/ValkyrieVO/Unity-iPhone
+          sed -i '' 's/-mno-thumb//g' "$project.xcodeproj/project.pbxproj"
           if [[ -d "$project.xcworkspace" ]]; then
             source=(-workspace "$project.xcworkspace")
           else
