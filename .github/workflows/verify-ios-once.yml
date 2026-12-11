@@ -1,0 +1,64 @@
+name: Verify unsigned iOS app from exported Xcode project
+on:
+  push:
+    branches: [cross-platform-narration-ci]
+    paths: [.github/workflows/verify-ios-once.yml]
+permissions:
+  actions: read
+jobs:
+  CompileIOS:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - name: Download verified Xcode export
+        uses: actions/download-artifact@v4
+        with:
+          name: ios-xcode-project
+          run-id: 48793663082
+          github-token: ${{ github.token }}
+          path: input
+      - run: mkdir exported
+      - name: Compile unsigned iOS application
+        shell: bash
+        run: |
+          tar -xzf input/valkyrie-ios-xcode.tar.gz -C exported
+          crashlytics_header=exported/ValkyrieVO/Pods/FirebaseCrashlytics/Crashlytics/Crashlytics/Helpers/FIRCLSFile.h
+          if [[ -f "$crashlytics_header" ]] && ! grep -Fq '#include <sys/types.h>' "$crashlytics_header"; then
+            { printf '#include <sys/types.h>\n'; cat "$crashlytics_header"; } > "$crashlytics_header.tmp"
+            mv "$crashlytics_header.tmp" "$crashlytics_header"
+          fi
+          project=exported/ValkyrieVO/Unity-iPhone
+          sed -i '' 's/-mno-thumb//g' "$project.xcodeproj/project.pbxproj"
+          if [[ -d "$project.xcworkspace" ]]; then
+            source=(-workspace "$project.xcworkspace")
+          else
+            source=(-project "$project.xcodeproj")
+          fi
+          xcodebuild "${source[@]}" \
+            -scheme Unity-iPhone -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath derived \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            'OTHER_CFLAGS=$(inherited) -Wno-error=strict-prototypes' \
+            ARCHS=arm64 IPHONEOS_DEPLOYMENT_TARGET=15.0 build 2>&1 | tee xcodebuild.log
+          products=derived/Build/Products/Release-iphoneos
+          shopt -s nullglob
+          apps=("$products"/*.app)
+          if [[ ${#apps[@]} -ne 1 ]]; then
+            echo "Expected exactly one iOS app bundle in $products" >&2
+            exit 1
+          fi
+          tar -czf valkyrie-ios-unsigned.tar.gz -C "$products" "$(basename "${apps[0]}")"
+
+      - name: Upload unsigned iOS application
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-build
+          path: valkyrie-ios-unsigned.tar.gz
+          if-no-files-found: error
+
+      - name: Upload Xcode build log
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-xcode-build-log
+          path: xcodebuild.log
