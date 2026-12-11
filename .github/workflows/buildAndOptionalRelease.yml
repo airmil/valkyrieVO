@@ -351,6 +351,10 @@ jobs:
             { printf '#include <sys/types.h>\n'; cat "$crashlytics_header"; } > "$crashlytics_header.tmp"
             mv "$crashlytics_header.tmp" "$crashlytics_header"
           fi
+          crashlytics_upload=exported/ValkyrieVO/Pods/FirebaseCrashlytics/run
+          if [[ -f "$crashlytics_upload" && ! -f exported/ValkyrieVO/GoogleService-Info.plist ]]; then
+            printf '#!/bin/sh\nexit 0\n' > "$crashlytics_upload"
+          fi
           project=exported/ValkyrieVO/Unity-iPhone
           sed -i '' 's/-mno-thumb//g' "$project.xcodeproj/project.pbxproj"
           if [[ -d "$project.xcworkspace" ]]; then
