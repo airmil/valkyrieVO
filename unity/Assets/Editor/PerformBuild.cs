@@ -49,9 +49,23 @@ class PerformBuild
             throw new System.InvalidOperationException("iOS requires enabled scenes and an Xcode output path.");
 
         PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.iOS, "com.airmil.valkyrievo");
-        var report = BuildPipeline.BuildPlayer(scenes, path, BuildTarget.iOS, BuildOptions.None);
-        if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
-            throw new System.InvalidOperationException("The iOS Xcode project export failed.");
+        string originalVersion = PlayerSettings.bundleVersion;
+        var version = System.Text.RegularExpressions.Regex.Match(originalVersion,
+            @"^([0-9]+(?:\.[0-9]+)*)(?:-(?:beta|major))?\z");
+        if (!version.Success || version.Groups[1].Length > 18)
+            throw new System.InvalidOperationException("Invalid iOS bundle version: " + originalVersion);
+
+        try
+        {
+            PlayerSettings.bundleVersion = version.Groups[1].Value;
+            var report = BuildPipeline.BuildPlayer(scenes, path, BuildTarget.iOS, BuildOptions.None);
+            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                throw new System.InvalidOperationException("The iOS Xcode project export failed.");
+        }
+        finally
+        {
+            PlayerSettings.bundleVersion = originalVersion;
+        }
     }
 
     [UnityEditor.MenuItem("Perform Build/Android Command Line Build")]
