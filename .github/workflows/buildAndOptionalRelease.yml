@@ -346,6 +346,11 @@ jobs:
       - name: Compile unsigned iOS application
         shell: bash
         run: |
+          crashlytics_header=exported/ValkyrieVO/Pods/FirebaseCrashlytics/Crashlytics/Crashlytics/Helpers/FIRCLSFile.h
+          if [[ -f "$crashlytics_header" ]] && ! grep -Fq '#include <sys/types.h>' "$crashlytics_header"; then
+            { printf '#include <sys/types.h>\n'; cat "$crashlytics_header"; } > "$crashlytics_header.tmp"
+            mv "$crashlytics_header.tmp" "$crashlytics_header"
+          fi
           project=exported/ValkyrieVO/Unity-iPhone
           if [[ -d "$project.xcworkspace" ]]; then
             source=(-workspace "$project.xcworkspace")
