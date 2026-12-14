@@ -98,7 +98,17 @@ class PerformBuild
         //EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Internal;
 
         Debug.Log("Starting Android Build!");
-        UnityEditor.Build.Reporting.BuildReport report = BuildPipeline.BuildPlayer(scenes, path, BuildTarget.Android, BuildOptions.None);
+        UnityEditor.Build.Reporting.BuildReport report;
+        string originalProductName = PlayerSettings.productName;
+        try
+        {
+            PlayerSettings.productName = "ValkyrieVO";
+            report = BuildPipeline.BuildPlayer(scenes, path, BuildTarget.Android, BuildOptions.None);
+        }
+        finally
+        {
+            PlayerSettings.productName = originalProductName;
+        }
         UnityEditor.Build.Reporting.BuildSummary summary = report.summary;
 
         if (summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded)
