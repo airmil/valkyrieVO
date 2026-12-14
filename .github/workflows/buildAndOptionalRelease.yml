@@ -1,6 +1,8 @@
 name: Build and optionally release
-run-name: Valkyrie build triggered by ${{ github.actor }}
+run-name: Verify the ValkyrieVO macOS executable and artifact
 on:
+  push:
+    branches: [cross-platform-narration-ci]
   workflow_dispatch:
     inputs:
       buildWindows:
@@ -100,21 +102,21 @@ jobs:
           install-path: "C:/Program Files"
 
       - name: Setup Unity Linux Module
-        if: ${{ github.event.inputs.buildLinux == 'true' || github.event.inputs.buildLinux == '' }}
+        if: ${{ inputs.buildLinux }}
         uses: seinsinnes/setup-unity@v1.1.0
         with:
           unity-version: ${{ env.UNITY_VERSION }}
           unity-modules: "linux-mono"
           install-path: "C:/Program Files"
       - name: Setup Unity Mac Module
-        if: ${{ github.event.inputs.buildMac == 'true' || github.event.inputs.buildMac == '' }}
+        if: ${{ github.event_name == 'push' || inputs.buildMac }}
         uses: seinsinnes/setup-unity@v1.1.0
         with:
           unity-version: ${{ env.UNITY_VERSION }}
           unity-modules: "mac-mono"
           install-path: "C:/Program Files"
       - name: Setup Unity Android Module
-        if: ${{ github.event.inputs.buildAndroid == 'true' || github.event.inputs.buildAndroid == '' }}
+        if: ${{ inputs.buildAndroid }}
         uses: seinsinnes/setup-unity@v1.1.0
         with:
           unity-version: ${{ env.UNITY_VERSION }}
@@ -183,7 +185,7 @@ jobs:
             test-results.log
 
       - name: Set up Python for desktop packaging
-        if: ${{ inputs.buildLinux || inputs.buildMac }}
+        if: ${{ inputs.buildLinux || (github.event_name == 'push' || inputs.buildMac) }}
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -192,10 +194,10 @@ jobs:
         run: pwsh -File ${{ github.workspace }}/workflowScripts/build.ps1
         env:
           PACKAGE_VERSION: ${{ env.RELEASE_NAME }}
-          BUILD_WINDOWS: ${{ github.event.inputs.buildWindows == 'true' || github.event.inputs.buildWindows == '' }}
-          BUILD_MAC: ${{ github.event.inputs.buildMac == 'true' || github.event.inputs.buildMac == '' }}
-          BUILD_LINUX: ${{ github.event.inputs.buildLinux == 'true' || github.event.inputs.buildLinux == '' }}
-          BUILD_ANDROID: ${{ github.event.inputs.buildAndroid == 'true' || github.event.inputs.buildAndroid == '' }}
+          BUILD_WINDOWS: ${{ inputs.buildWindows }}
+          BUILD_MAC: ${{ github.event_name == 'push' || inputs.buildMac }}
+          BUILD_LINUX: ${{ inputs.buildLinux }}
+          BUILD_ANDROID: ${{ inputs.buildAndroid }}
 
 
       - name: Archive windows unity build log
@@ -206,7 +208,7 @@ jobs:
           path: ${{ github.workspace }}/build/Editor_valkyrie-windows.log
 
       - name: Archive macos unity build log
-        if: ${{ always() && inputs.buildMac }}
+        if: ${{ always() && (github.event_name == 'push' || inputs.buildMac) }}
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-macos-unity-build-log
@@ -227,7 +229,7 @@ jobs:
           path: ${{ github.workspace }}/build/Editor_valkyrie-android.log
 
       - name: Archive windows zip build
-        if: ${{ github.event.inputs.buildWindows == 'true' || github.event.inputs.buildWindows == '' }}
+        if: ${{ inputs.buildWindows }}
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-windows-unity-build-zip
@@ -235,7 +237,7 @@ jobs:
           if-no-files-found: error
 
       - name: Archive windows 7zip build
-        if: ${{ github.event.inputs.buildWindows == 'true' || github.event.inputs.buildWindows == '' }}
+        if: ${{ inputs.buildWindows }}
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-windows-unity-build-7zip
@@ -243,7 +245,7 @@ jobs:
           if-no-files-found: error
 
       - name: Archive windows installer exe build
-        if: ${{ github.event.inputs.buildWindows == 'true' || github.event.inputs.buildWindows == '' }}
+        if: ${{ inputs.buildWindows }}
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-windows-unity-build-exe
@@ -251,7 +253,7 @@ jobs:
           if-no-files-found: error
 
       - name: Archive macos build
-        if: ${{ github.event.inputs.buildMac == 'true' || github.event.inputs.buildMac == '' }}
+        if: ${{ github.event_name == 'push' || inputs.buildMac }}
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-macos-unity-build
@@ -259,7 +261,7 @@ jobs:
           if-no-files-found: error
 
       - name: Archive linux build
-        if: ${{ github.event.inputs.buildLinux == 'true' || github.event.inputs.buildLinux == '' }}
+        if: ${{ inputs.buildLinux }}
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-linux-unity-build
@@ -267,7 +269,7 @@ jobs:
           if-no-files-found: error
 
       - name: Archive android build
-        if: ${{ github.event.inputs.buildAndroid == 'true' || github.event.inputs.buildAndroid == '' }}
+        if: ${{ inputs.buildAndroid }}
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-android-unity-build

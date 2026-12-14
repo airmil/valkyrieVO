@@ -1,6 +1,7 @@
 """Package a Unix desktop player with its executable permissions."""
 
 import argparse
+import io
 from pathlib import Path
 import plistlib
 import tarfile
@@ -40,15 +41,26 @@ def package_linux(source, output):
 
 
 def package_mac(source, output):
-    with (source / "Contents" / "Info.plist").open("rb") as info:
-        executable = plistlib.load(info)["CFBundleExecutable"]
-
+    info_path = source / "Contents" / "Info.plist"
+    info_data = info_path.read_bytes()
+    info = plistlib.loads(info_data)
+    executable = info["CFBundleExecutable"]
     player = source / "Contents" / "MacOS" / executable
     if not player.is_file():
         raise FileNotFoundError(player)
 
+    entry_prefix = f"{source.name}/Contents"
+    info_entry = f"{entry_prefix}/Info.plist"
+    player_entry = f"{entry_prefix}/MacOS/{executable}"
+    info["CFBundleExecutable"] = source.stem
+    plist_format = plistlib.FMT_BINARY if info_data.startswith(b"bplist00") else plistlib.FMT_XML
+    updated_info = plistlib.dumps(info, fmt=plist_format)
+
     def app_entry(entry):
-        if entry.name == f"{source.name}/Contents/MacOS/{executable}":
+        if entry.name == info_entry:
+            return None
+        if entry.name == player_entry:
+            entry.name = f"{entry_prefix}/MacOS/{source.stem}"
             entry.mode |= 0o111
         return entry
 
@@ -56,6 +68,9 @@ def package_mac(source, output):
     try:
         with tarfile.open(temporary, "w:gz") as archive:
             archive.add(source, arcname=source.name, filter=app_entry)
+            info_member = archive.gettarinfo(info_path, arcname=info_entry)
+            info_member.size = len(updated_info)
+            archive.addfile(info_member, io.BytesIO(updated_info))
         temporary.replace(output)
     finally:
         temporary.unlink(missing_ok=True)
