@@ -15,10 +15,11 @@ if ($Version -notmatch '^[0-9A-Za-z][0-9A-Za-z.-]*$') {
 }
 
 $sourcePath = (Resolve-Path -LiteralPath $SourceDirectory).ProviderPath
-foreach ($file in 'valkyrie.exe', 'UnityPlayer.dll',
-    'valkyrie_Data\StreamingAssets\Narration\piper.exe',
-    'valkyrie_Data\StreamingAssets\Narration\en_US-libritts_r-medium.onnx',
-    'valkyrie_Data\StreamingAssets\Narration\en_US-libritts_r-medium.onnx.json') {
+$PlayerName = if (Test-Path -LiteralPath (Join-Path $sourcePath 'valkyrievo.exe')) { 'valkyrievo' } else { 'valkyrie' }
+foreach ($file in "$PlayerName.exe", 'UnityPlayer.dll',
+    "${PlayerName}_Data\StreamingAssets\Narration\piper.exe",
+    "${PlayerName}_Data\StreamingAssets\Narration\en_US-libritts_r-medium.onnx",
+    "${PlayerName}_Data\StreamingAssets\Narration\en_US-libritts_r-medium.onnx.json") {
     if (-not (Test-Path -LiteralPath (Join-Path $sourcePath $file) -PathType Leaf)) {
         throw "Windows build is missing $file in $sourcePath"
     }
@@ -63,7 +64,7 @@ New-Item -ItemType Directory -Force -Path $directory | Out-Null
 $temporary = Join-Path $directory ('ValkyrieVO-Setup-' + [guid]::NewGuid().ToString('N') + '.tmp.exe')
 $installer = Join-Path $PSScriptRoot 'valkyrievo-installer.nsi'
 try {
-    & $Makensis /V3 /WX "/DVERSION=$Version" "/DSOURCE_DIR=$sourcePath" "/DOUTPUT=$temporary" $installer
+    & $Makensis /V3 /WX "/DVERSION=$Version" "/DSOURCE_DIR=$sourcePath" "/DSOURCE_PLAYER=$PlayerName" "/DOUTPUT=$temporary" $installer
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $temporary -PathType Leaf)) {
         throw "NSIS failed to build the installer (exit code $LASTEXITCODE)"
     }

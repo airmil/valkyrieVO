@@ -4,6 +4,9 @@ Unicode true
 !ifndef SOURCE_DIR
   !define SOURCE_DIR "..\build\windows"
 !endif
+!ifndef SOURCE_PLAYER
+  !define SOURCE_PLAYER "valkyrie"
+!endif
 !ifndef OUTPUT
   !define OUTPUT "..\build\ValkyrieVO-Setup.exe"
 !endif
@@ -34,15 +37,19 @@ ShowInstDetails show
 Section "ValkyrieVO"
   SetShellVarContext current
   SetOutPath "$INSTDIR"
-  File /r /x "Player*.log" /x "libritts-r-v1" "${SOURCE_DIR}\*"
+  File /r /x "Player*.log" /x "libritts-r-v1" /x "${SOURCE_PLAYER}.exe" /x "${SOURCE_PLAYER}_Data" "${SOURCE_DIR}\*"
+  File /oname=valkyrievo.exe "${SOURCE_DIR}\${SOURCE_PLAYER}.exe"
+  SetOutPath "$INSTDIR\valkyrievo_Data"
+  File /r /x "libritts-r-v1" "${SOURCE_DIR}\${SOURCE_PLAYER}_Data\*"
+  SetOutPath "$INSTDIR"
 
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  CreateShortcut "$SMPROGRAMS\${PRODUCT}.lnk" "$INSTDIR\valkyrie.exe"
+  CreateShortcut "$SMPROGRAMS\${PRODUCT}.lnk" "$INSTDIR\valkyrievo.exe"
 
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "${PRODUCT}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\valkyrie.exe"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\valkyrievo.exe"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
@@ -56,6 +63,7 @@ Section "Uninstall"
 
 registered_install:
   Delete "$SMPROGRAMS\${PRODUCT}.lnk"
+  Delete "$INSTDIR\valkyrievo.exe"
   Delete "$INSTDIR\valkyrie.exe"
   Delete "$INSTDIR\UnityCrashHandler64.exe"
   Delete "$INSTDIR\UnityPlayer.dll"
@@ -70,6 +78,7 @@ registered_install:
   Delete "$INSTDIR\Uninstall.exe"
   RMDir /r "$INSTDIR\D3D12"
   RMDir /r "$INSTDIR\MonoBleedingEdge"
+  RMDir /r "$INSTDIR\valkyrievo_Data"
   RMDir /r "$INSTDIR\valkyrie_Data"
   RMDir "$INSTDIR"
   DeleteRegKey HKCU "${UNINSTALL_KEY}"

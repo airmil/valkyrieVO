@@ -77,7 +77,7 @@ jobs:
         run: echo $env:RELEASE_NAME | Set-Content build_version.txt
       - uses: actions/upload-artifact@v4
         with:
-            name: build-version
+            name: valkyrievo-build-version
             path: build_version.txt
 
       - name: Set up JDK 8
@@ -177,7 +177,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: unity-test-results
+          name: valkyrievo-unity-test-results
           path: |
             test-results.xml
             test-results.log
@@ -202,79 +202,82 @@ jobs:
         if: ${{ always() && inputs.buildWindows }}
         uses: actions/upload-artifact@v4
         with:
-          name: windows-unity-build-log
+          name: valkyrievo-windows-unity-build-log
           path: ${{ github.workspace }}/build/Editor_valkyrie-windows.log
 
       - name: Archive macos unity build log
         if: ${{ always() && inputs.buildMac }}
         uses: actions/upload-artifact@v4
         with:
-          name: macos-unity-build-log
+          name: valkyrievo-macos-unity-build-log
           path: ${{ github.workspace }}/build/Editor_valkyrie-macos.log
 
       - name: Archive linux unity build log
         if: ${{ always() && inputs.buildLinux }}
         uses: actions/upload-artifact@v4
         with:
-          name: linux-unity-build-log
+          name: valkyrievo-linux-unity-build-log
           path: ${{ github.workspace }}/build/Editor_valkyrie-linux.log
 
       - name: Archive android unity build log
         if: ${{ always() && inputs.buildAndroid }}
         uses: actions/upload-artifact@v4
         with:
-          name: android-unity-build-log
+          name: valkyrievo-android-unity-build-log
           path: ${{ github.workspace }}/build/Editor_valkyrie-android.log
 
       - name: Archive windows zip build
         if: ${{ github.event.inputs.buildWindows == 'true' || github.event.inputs.buildWindows == '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: windows-unity-build-zip
-          path: ${{ github.workspace }}/build/valkyrie-windows-${{ env.RELEASE_NAME }}.zip
+          name: valkyrievo-windows-unity-build-zip
+          path: ${{ github.workspace }}/build/valkyrievo-windows-${{ env.RELEASE_NAME }}.zip
+          if-no-files-found: error
 
       - name: Archive windows 7zip build
         if: ${{ github.event.inputs.buildWindows == 'true' || github.event.inputs.buildWindows == '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: windows-unity-build-7zip
-          path: ${{ github.workspace }}/build/valkyrie-windows-${{ env.RELEASE_NAME }}.7z
+          name: valkyrievo-windows-unity-build-7zip
+          path: ${{ github.workspace }}/build/valkyrievo-windows-${{ env.RELEASE_NAME }}.7z
+          if-no-files-found: error
 
       - name: Archive windows installer exe build
         if: ${{ github.event.inputs.buildWindows == 'true' || github.event.inputs.buildWindows == '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: windows-unity-build-exe
-          path: ${{ github.workspace }}/build/valkyrie-windows-${{ env.RELEASE_NAME }}.exe
+          name: valkyrievo-windows-unity-build-exe
+          path: ${{ github.workspace }}/build/valkyrievo-windows-${{ env.RELEASE_NAME }}.exe
+          if-no-files-found: error
 
       - name: Archive macos build
         if: ${{ github.event.inputs.buildMac == 'true' || github.event.inputs.buildMac == '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: macos-unity-build
-          path: ${{ github.workspace }}/build/valkyrie-macos-${{ env.RELEASE_NAME }}.tar.gz
+          name: valkyrievo-macos-unity-build
+          path: ${{ github.workspace }}/build/valkyrievo-macos-${{ env.RELEASE_NAME }}.tar.gz
           if-no-files-found: error
 
       - name: Archive linux build
         if: ${{ github.event.inputs.buildLinux == 'true' || github.event.inputs.buildLinux == '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: linux-unity-build
-          path: ${{ github.workspace }}/build/valkyrie-linux-${{ env.RELEASE_NAME }}.tar.gz
+          name: valkyrievo-linux-unity-build
+          path: ${{ github.workspace }}/build/valkyrievo-linux-${{ env.RELEASE_NAME }}.tar.gz
           if-no-files-found: error
 
       - name: Archive android build
         if: ${{ github.event.inputs.buildAndroid == 'true' || github.event.inputs.buildAndroid == '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: android-unity-build
-          path: ${{ github.workspace }}/build/Valkyrie-android-${{ env.RELEASE_NAME }}.apk
+          name: valkyrievo-android-unity-build
+          path: ${{ github.workspace }}/build/valkyrievo-android-${{ env.RELEASE_NAME }}.apk
           if-no-files-found: error
       - name: Upload iOS build inputs
         if: ${{ inputs.buildIOS }}
         uses: actions/upload-artifact@v4
         with:
-          name: ios-build-inputs
+          name: valkyrievo-ios-build-inputs
           path: |
             unity/Assets/Plugins/FFGAppImport.dll
             unity/Assets/Plugins/ValkyrieTools.dll
@@ -291,7 +294,7 @@ jobs:
       - name: Download iOS build inputs
         uses: actions/download-artifact@v4
         with:
-          name: ios-build-inputs
+          name: valkyrievo-ios-build-inputs
           path: unity
 
       - name: Install Unity Editor and iOS Build Support
@@ -327,20 +330,20 @@ jobs:
             exit 1
           }
           test -f exported/ValkyrieVO/Unity-iPhone.xcodeproj/project.pbxproj
-          tar -czf valkyrie-ios-xcode.tar.gz -C exported ValkyrieVO
+          tar -czf valkyrievo-ios-xcode.tar.gz -C exported ValkyrieVO
 
       - name: Upload Xcode project
         uses: actions/upload-artifact@v4
         with:
-          name: ios-xcode-project
-          path: valkyrie-ios-xcode.tar.gz
+          name: valkyrievo-ios-xcode-project
+          path: valkyrievo-ios-xcode.tar.gz
           if-no-files-found: error
 
       - name: Upload iOS Unity log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ios-unity-build-log
+          name: valkyrievo-ios-unity-build-log
           path: unity-ios.log
 
       - name: Compile unsigned iOS application
@@ -375,39 +378,33 @@ jobs:
             echo "Expected exactly one iOS app bundle in $products" >&2
             exit 1
           fi
-          tar -czf valkyrie-ios-unsigned.tar.gz -C "$products" "$(basename "${apps[0]}")"
+          tar -czf valkyrievo-ios-unsigned.tar.gz -C "$products" "$(basename "${apps[0]}")"
 
       - name: Upload unsigned iOS application
         uses: actions/upload-artifact@v4
         with:
-          name: ios-unsigned-build
-          path: valkyrie-ios-unsigned.tar.gz
+          name: valkyrievo-ios-unsigned-build
+          path: valkyrievo-ios-unsigned.tar.gz
           if-no-files-found: error
 
       - name: Upload Xcode build log
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
-          name: ios-xcode-build-log
+          name: valkyrievo-ios-xcode-build-log
           path: xcodebuild.log
 
   Release:
-    if: ${{ github.event.inputs.create_release == 'true' }}
-    needs: Build
+    if: ${{ github.event_name == 'workflow_dispatch' && !cancelled() && inputs.create_release && needs.Build.result == 'success' && (needs.BuildIOS.result == 'success' || needs.BuildIOS.result == 'skipped') }}
+    needs: [Build, BuildIOS]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Get version from artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: windows-unity-build-log
-          path: ./logs
-
       - name: Download build version
         uses: actions/download-artifact@v4
         with:
-          name: build-version
+          name: valkyrievo-build-version
 
       - name: Set release name env
         run: echo "RELEASE_NAME=$(cat build_version.txt)" >> $GITHUB_ENV
@@ -443,10 +440,10 @@ jobs:
         with:
           path: ./all_artifacts
 
-      - name: Prepare release artifacts (exclude *-build-log*)
+      - name: Prepare release packages
         run: |
           mkdir -p ./release_artifacts
-          find ./all_artifacts -type f ! -name "build_version.txt" ! -name "*.log" -exec cp {} ./release_artifacts/ \;
+          find ./all_artifacts -type f -name "valkyrievo-*" -exec cp {} ./release_artifacts/ \;
 
       - name: List release artifacts to upload
         run: |

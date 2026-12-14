@@ -87,7 +87,7 @@ rmdir /s /q build\batchLinux
 rmdir /s /q build\macos
 rmdir /s /q build\win
 rmdir /s /q build\linux
-del build\Valkyrie-android-%OutputVersion%.apk
+del build\valkyrievo-android-%OutputVersion%.apk
 
 rem create base structure
 echo [%TIME%] Creating build directories...
@@ -95,17 +95,17 @@ mkdir build
 mkdir build\batch
 mkdir build\batchMac
 mkdir build\batchLinux
-mkdir build\batch\valkyrie_Data
-mkdir build\batch\valkyrie_Data\content
-mkdir build\batchMac\Valkyrie.app
-mkdir build\batchMac\Valkyrie.app\Contents
-mkdir build\batchLinux\valkyrie-linux-%OutputVersion%
-mkdir build\batchLinux\valkyrie-linux-%OutputVersion%\valkyrie_Data
-mkdir build\batchLinux\valkyrie-linux-%OutputVersion%\valkyrie_Data\content
+mkdir build\batch\valkyrievo_Data
+mkdir build\batch\valkyrievo_Data\content
+mkdir build\batchMac\valkyrievo.app
+mkdir build\batchMac\valkyrievo.app\Contents
+mkdir build\batchLinux\valkyrievo-linux-%OutputVersion%
+mkdir build\batchLinux\valkyrievo-linux-%OutputVersion%\valkyrievo_Data
+mkdir build\batchLinux\valkyrievo-linux-%OutputVersion%\valkyrievo_Data\content
 
 mkdir build\win
 mkdir build\macos
-mkdir build\macos\Valkyrie.app
+mkdir build\macos\valkyrievo.app
 mkdir build\linux
 
 rem download the latest version of Android Storage Access Framework library.
@@ -136,7 +136,7 @@ echo [%TIME%] --- Starting Unity Builds ---
 
 if "%BUILD_WINDOWS%"=="true" (
     echo [%TIME%] Building for Windows...
-    Unity -batchmode -quit -projectPath "%~dp0..\unity" -buildWindowsPlayer ..\build\win\valkyrie.exe
+    Unity -batchmode -quit -projectPath "%~dp0..\unity" -buildWindowsPlayer ..\build\win\valkyrievo.exe
     set BUILD_STATUS=!ERRORLEVEL!
     copy %LOCALAPPDATA%\Unity\Editor\Editor.log .\build\Editor_valkyrie-windows.log
     if !BUILD_STATUS! NEQ 0 (
@@ -144,14 +144,14 @@ if "%BUILD_WINDOWS%"=="true" (
         type .\build\Editor_valkyrie-windows.log
         exit /b 1
     )
-    pwsh -NoProfile -File "%~dp0prepare-narration.ps1" -Destination "%~dp0..\build\win\valkyrie_Data\StreamingAssets\Narration"
+    pwsh -NoProfile -File "%~dp0prepare-narration.ps1" -Destination "%~dp0..\build\win\valkyrievo_Data\StreamingAssets\Narration"
     if errorlevel 1 exit /b 1
     echo [%TIME%] Windows build complete. Log: .\build\Editor_valkyrie-windows.log
 )
 
 if "%BUILD_MAC%"=="true" (
     echo [%TIME%] Building for macOS...
-    Unity -batchmode -quit -projectPath "%~dp0..\unity" -buildTarget OSXUniversal -buildOSXUniversalPlayer ..\build\macos\Valkyrie.app
+    Unity -batchmode -quit -projectPath "%~dp0..\unity" -buildTarget OSXUniversal -buildOSXUniversalPlayer ..\build\macos\valkyrievo.app
     set BUILD_STATUS=!ERRORLEVEL!
     copy %LOCALAPPDATA%\Unity\Editor\Editor.log .\build\Editor_valkyrie-macos.log
     if !BUILD_STATUS! NEQ 0 (
@@ -164,7 +164,7 @@ if "%BUILD_MAC%"=="true" (
 
 if "%BUILD_LINUX%"=="true" (
     echo [%TIME%] Building for Linux...
-    Unity -batchmode -quit -projectPath "%~dp0..\unity" -buildLinux64Player ..\build\linux\valkyrie
+    Unity -batchmode -quit -projectPath "%~dp0..\unity" -buildLinux64Player ..\build\linux\valkyrievo
     set BUILD_STATUS=!ERRORLEVEL!
     copy %LOCALAPPDATA%\Unity\Editor\Editor.log .\build\Editor_valkyrie-linux.log
     if !BUILD_STATUS! NEQ 0 (
@@ -177,7 +177,7 @@ if "%BUILD_LINUX%"=="true" (
 
 if "%BUILD_ANDROID%"=="true" (
     echo [%TIME%] Building for Android...
-    Unity -batchmode -quit -projectPath "%~dp0..\unity" -buildTarget Android -executeMethod PerformBuild.CommandLineBuildAndroid +buildlocation "%~dp0..\build\android\Valkyrie-android.apk"
+    Unity -batchmode -quit -projectPath "%~dp0..\unity" -buildTarget Android -executeMethod PerformBuild.CommandLineBuildAndroid +buildlocation "%~dp0..\build\android\valkyrievo-android.apk"
     set BUILD_STATUS=!ERRORLEVEL!
     copy %LOCALAPPDATA%\Unity\Editor\Editor.log .\build\Editor_valkyrie-android.log
     echo [%TIME%] Android build finished with status: !BUILD_STATUS!. Log: .\build\Editor_valkyrie-android.log
@@ -190,14 +190,14 @@ if "%BUILD_ANDROID%"=="true" (
 
     rem delete the META-INF from the apk
     echo [%TIME%] Processing APK...
-    7z -tzip d "%~dp0..\build\android\Valkyrie-android.apk" META-INF
+    7z -tzip d "%~dp0..\build\android\valkyrievo-android.apk" META-INF
     rem jarsigner comes form the JDK
     echo [%TIME%] Signing APK...
-    jarsigner -keystore "%~dp0..\unity\user.keystore" -storepass valkyrie -keypass valkyrie "%~dp0..\build\android\Valkyrie-android.apk" com.bruce.valkyrie
-    jarsigner -verify -verbose -certs "%~dp0..\build\android\Valkyrie-android.apk"
+    jarsigner -keystore "%~dp0..\unity\user.keystore" -storepass valkyrie -keypass valkyrie "%~dp0..\build\android\valkyrievo-android.apk" com.bruce.valkyrie
+    jarsigner -verify -verbose -certs "%~dp0..\build\android\valkyrievo-android.apk"
     rem zipalign comes from the android build tools
     echo [%TIME%] Aligning APK...
-    zipalign -v 4 "%~dp0..\build\android\Valkyrie-android.apk" "%~dp0..\build\Valkyrie-android-%OutputVersion%.apk"
+    zipalign -v 4 "%~dp0..\build\android\valkyrievo-android.apk" "%~dp0..\build\valkyrievo-android-%OutputVersion%.apk"
     echo [%TIME%] Android post-processing complete.
 )
 
@@ -208,8 +208,8 @@ copy NOTICE build\batch\NOTICE.txt
 copy .NET-Ogg-Vorbis-Encoder-LICENSE build\batch\.NET-Ogg-Vorbis-Encoder-LICENSE.txt
 copy dotnetzip-license.rtf build\batch
 rem duplicate licence to macos/linux
-xcopy /I /E /Y build\batch build\batchMac\Valkyrie.app
-xcopy /I /E /Y build\batch build\batchLinux\valkyrie-linux-%OutputVersion%
+xcopy /I /E /Y build\batch build\batchMac\valkyrievo.app
+xcopy /I /E /Y build\batch build\batchLinux\valkyrievo-linux-%OutputVersion%
 
 rem copy over windows build
 echo [%TIME%] Packaging Windows build...
@@ -219,44 +219,44 @@ echo [%TIME%] Packaging macOS build...
 xcopy /E /Y build\macos build\batchMac
 rem copy over linux build
 echo [%TIME%] Packaging Linux build...
-xcopy /E /Y build\linux build\batchLinux\valkyrie-linux-%OutputVersion%
+xcopy /E /Y build\linux build\batchLinux\valkyrievo-linux-%OutputVersion%
 
 rem delete previous build
 echo [%TIME%] Removing old packages...
-del build\valkyrie-windows-%OutputVersion%.exe
-del build\valkyrie-windows-%OutputVersion%.zip
-del build\valkyrie-windows-%OutputVersion%.7z
-del build\valkyrie-macos-%OutputVersion%.tar.gz
-del build\valkyrie-linux-%OutputVersion%.tar.gz
+del build\valkyrievo-windows-%OutputVersion%.exe
+del build\valkyrievo-windows-%OutputVersion%.zip
+del build\valkyrievo-windows-%OutputVersion%.7z
+del build\valkyrievo-macos-%OutputVersion%.tar.gz
+del build\valkyrievo-linux-%OutputVersion%.tar.gz
 
 rem create windows zip
 if "%BUILD_WINDOWS%"=="true" (
     echo [%TIME%] Zipping Windows build...
-    7z a "%~dp0build\valkyrie-windows-%OutputVersion%.7z" "%~dp0build\batch\*" -r
+    7z a "%~dp0..\build\valkyrievo-windows-%OutputVersion%.7z" "%~dp0..\build\batch\*" -r
     rem create windows 7z
-    7z a "%~dp0build\valkyrie-windows-%OutputVersion%.zip" "%~dp0build\batch\*" -r
+    7z a "%~dp0..\build\valkyrievo-windows-%OutputVersion%.zip" "%~dp0..\build\batch\*" -r
 )
 rem create macos tar ball
 if "%BUILD_MAC%"=="true" (
     echo [%TIME%] Compressing macOS build...
-    python "%~dp0package-desktop.py" mac "build\batchMac\Valkyrie.app" "build\valkyrie-macos-%OutputVersion%.tar.gz"
+    python "%~dp0package-desktop.py" mac "build\batchMac\valkyrievo.app" "build\valkyrievo-macos-%OutputVersion%.tar.gz"
     if errorlevel 1 exit /b 1
 )
 rem create linux tar ball
 if "%BUILD_LINUX%"=="true" (
     echo [%TIME%] Compressing Linux build...
-    pwsh -NoProfile -File "%~dp0prepare-narration.ps1" -TargetPlatform Linux -Destination "build\batchLinux\valkyrie-linux-%OutputVersion%\valkyrie_Data\StreamingAssets\Narration"
+    pwsh -NoProfile -File "%~dp0prepare-narration.ps1" -TargetPlatform Linux -Destination "build\batchLinux\valkyrievo-linux-%OutputVersion%\valkyrievo_Data\StreamingAssets\Narration"
     if errorlevel 1 exit /b 1
-    python "%~dp0package-desktop.py" linux "build\batchLinux\valkyrie-linux-%OutputVersion%" "build\valkyrie-linux-%OutputVersion%.tar.gz"
+    python "%~dp0package-desktop.py" linux "build\batchLinux\valkyrievo-linux-%OutputVersion%" "build\valkyrievo-linux-%OutputVersion%.tar.gz"
     if errorlevel 1 exit /b 1
 )
 rem move apk
-IF EXIST android\test.apk move android\test.apk valkyrie-android-%OutputVersion%.apk
+IF EXIST android\test.apk move android\test.apk valkyrievo-android-%OutputVersion%.apk
 
 if "%BUILD_WINDOWS%"=="true" (
     pwsh -NoProfile -File "%~dp0package-windows-installer.ps1" -SourceDirectory "%~dp0..\build\batch" -Version "%OutputVersion%"
     if errorlevel 1 exit /b 1
-    copy /Y "%~dp0..\build\ValkyrieVO-Setup.exe" "%~dp0..\build\valkyrie-windows-%OutputVersion%.exe"
+    copy /Y "%~dp0..\build\ValkyrieVO-Setup.exe" "%~dp0..\build\valkyrievo-windows-%OutputVersion%.exe"
     if errorlevel 1 exit /b 1
 )
 echo [%TIME%] --- Build Process Complete ---

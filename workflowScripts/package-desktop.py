@@ -7,7 +7,7 @@ import tarfile
 
 
 def package_linux(source, output):
-    narration = source / "valkyrie_Data" / "StreamingAssets" / "Narration"
+    narration = source / "valkyrievo_Data" / "StreamingAssets" / "Narration"
     piper = narration / "piper_linux_x86_64.tar.gz"
     root = source.name
     piper_entry = f"{root}/{piper.relative_to(source).as_posix()}"
@@ -16,12 +16,15 @@ def package_linux(source, output):
     def player_entry(entry):
         if entry.name == piper_entry:
             return None
-        if entry.name == f"{root}/valkyrie":
+        # The Linux Firebase library requires AES-NI and Crashlytics runs only on Android.
+        if entry.name.startswith(f"{root}/valkyrievo_Data/Plugins/FirebaseCppApp-") and entry.name.endswith(".so"):
+            return None
+        if entry.name == f"{root}/valkyrievo":
             entry.mode |= 0o111
         return entry
 
-    if not (source / "valkyrie").is_file():
-        raise FileNotFoundError(source / "valkyrie")
+    if not (source / "valkyrievo").is_file():
+        raise FileNotFoundError(source / "valkyrievo")
 
     temporary = output.with_name(output.name + ".tmp")
     try:

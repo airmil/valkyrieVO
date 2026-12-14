@@ -13,18 +13,18 @@ ValkyrieVO is a fork of Valkyrie that adds offline voice-over to scenario introd
 ### Windows
 
 - **Installer:** Run `ValkyrieVO-Setup.exe`. It installs the game and voice model in `%LOCALAPPDATA%\Programs\ValkyrieVO` for the current Windows user and adds a Start Menu shortcut and an uninstall entry.
-- **Portable ZIP:** Extract the complete archive and launch `windows\valkyrie.exe`. Keep the executable, `valkyrie_Data`, and the other extracted files together.
+- **Portable ZIP:** Extract the complete archive and launch `valkyrievo.exe`. Keep the executable, `valkyrievo_Data`, and the other extracted files together.
 
 The Windows builds are unsigned, so SmartScreen may show **Unknown publisher**.
 
 ### Linux x86_64
 
-Extract the complete Linux archive and launch `./valkyrie` from the extracted directory. The package includes Piper and its voice model for offline English narration. Scenario recordings also play on Linux when available for the selected text and language.
+Extract the complete Linux archive and launch `./valkyrievo` from the extracted directory. The package includes Piper and its voice model for offline English narration. Scenario recordings also play on Linux when available for the selected text and language.
 
 ### macOS and Android
 
-- **macOS:** Extract the complete archive and open `Valkyrie.app`. Narration uses the system voice selected in macOS settings.
-- **Android:** Install the APK from the build artifacts. Generated narration requires Android 5.0 or later and an installed offline text-to-speech voice for the language of the text.
+- **macOS:** Extract the complete archive and open `valkyrievo.app`. Narration uses the system voice selected in macOS settings.
+- **Android:** Install `valkyrievo-android-<version>.apk` from the build artifacts. Generated narration requires Android 5.0 or later and an installed offline text-to-speech voice for the language of the text.
 
 ### Voice-over
 

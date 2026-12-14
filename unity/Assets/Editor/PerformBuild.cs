@@ -50,6 +50,7 @@ class PerformBuild
 
         PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.iOS, "com.airmil.valkyrievo");
         string originalVersion = PlayerSettings.bundleVersion;
+        string originalProductName = PlayerSettings.productName;
         var version = System.Text.RegularExpressions.Regex.Match(originalVersion,
             @"^([0-9]+(?:\.[0-9]+)*)(?:-(?:beta|major))?\z");
         if (!version.Success || version.Groups[1].Length > 18)
@@ -58,6 +59,7 @@ class PerformBuild
         try
         {
             PlayerSettings.bundleVersion = version.Groups[1].Value;
+            PlayerSettings.productName = "valkyrievo";
             var report = BuildPipeline.BuildPlayer(scenes, path, BuildTarget.iOS, BuildOptions.None);
             if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
                 throw new System.InvalidOperationException("The iOS Xcode project export failed.");
@@ -65,6 +67,7 @@ class PerformBuild
         finally
         {
             PlayerSettings.bundleVersion = originalVersion;
+            PlayerSettings.productName = originalProductName;
         }
     }
 

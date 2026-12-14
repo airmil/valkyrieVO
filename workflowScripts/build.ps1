@@ -213,14 +213,14 @@ function Initialize-BuildDirectories {
         $Path = Join-Path $BuildDir $Dir
         if (Test-Path $Path) { Remove-Item $Path -Recurse -Force -ErrorAction SilentlyContinue }
     }
-    if (Test-Path "$BuildDir\Valkyrie-android-$Version.apk") { Remove-Item "$BuildDir\Valkyrie-android-$Version.apk" -Force }
+    if (Test-Path "$BuildDir\valkyrievo-android-$Version.apk") { Remove-Item "$BuildDir\valkyrievo-android-$Version.apk" -Force }
 
     Write-Log "Creating build directories..."
-    New-Item -ItemType Directory -Force -Path "$BuildDir\batch\valkyrie_Data\content" | Out-Null
-    New-Item -ItemType Directory -Force -Path "$BuildDir\batchMac\Valkyrie.app\Contents" | Out-Null
-    New-Item -ItemType Directory -Force -Path "$BuildDir\batchLinux\valkyrie-linux-$Version\valkyrie_Data\content" | Out-Null
+    New-Item -ItemType Directory -Force -Path "$BuildDir\batch\valkyrievo_Data\content" | Out-Null
+    New-Item -ItemType Directory -Force -Path "$BuildDir\batchMac\valkyrievo.app\Contents" | Out-Null
+    New-Item -ItemType Directory -Force -Path "$BuildDir\batchLinux\valkyrievo-linux-$Version\valkyrievo_Data\content" | Out-Null
     New-Item -ItemType Directory -Force -Path "$BuildDir\win" | Out-Null
-    New-Item -ItemType Directory -Force -Path "$BuildDir\macos\Valkyrie.app" | Out-Null
+    New-Item -ItemType Directory -Force -Path "$BuildDir\macos\valkyrievo.app" | Out-Null
     New-Item -ItemType Directory -Force -Path "$BuildDir\linux" | Out-Null
 
     return $BuildDir
@@ -266,39 +266,39 @@ function Package-Artifacts {
     Copy-Item "dotnetzip-license.rtf" "$BuildDir\batch"
 
     Write-Log "Duplicating licenses to macOS/Linux..."
-    Copy-Item "$BuildDir\batch\*" "$BuildDir\batchMac\Valkyrie.app" -Recurse -Force
-    Copy-Item "$BuildDir\batch\*" "$BuildDir\batchLinux\valkyrie-linux-$Version" -Recurse -Force
+    Copy-Item "$BuildDir\batch\*" "$BuildDir\batchMac\valkyrievo.app" -Recurse -Force
+    Copy-Item "$BuildDir\batch\*" "$BuildDir\batchLinux\valkyrievo-linux-$Version" -Recurse -Force
 
     Write-Log "Packaging builds..."
     Copy-Item "$BuildDir\win\*" "$BuildDir\batch" -Recurse -Force
     Copy-Item "$BuildDir\macos\*" "$BuildDir\batchMac" -Recurse -Force
-    Copy-Item "$BuildDir\linux\*" "$BuildDir\batchLinux\valkyrie-linux-$Version" -Recurse -Force
+    Copy-Item "$BuildDir\linux\*" "$BuildDir\batchLinux\valkyrievo-linux-$Version" -Recurse -Force
 
     Write-Log "Removing old packages..."
-    Remove-Item "$BuildDir\valkyrie-windows-$Version.zip" -ErrorAction SilentlyContinue
-    Remove-Item "$BuildDir\valkyrie-windows-$Version.7z" -ErrorAction SilentlyContinue
-    Remove-Item "$BuildDir\valkyrie-macos-$Version.tar.gz" -ErrorAction SilentlyContinue
-    Remove-Item "$BuildDir\valkyrie-linux-$Version.tar.gz" -ErrorAction SilentlyContinue
+    Remove-Item "$BuildDir\valkyrievo-windows-$Version.zip" -ErrorAction SilentlyContinue
+    Remove-Item "$BuildDir\valkyrievo-windows-$Version.7z" -ErrorAction SilentlyContinue
+    Remove-Item "$BuildDir\valkyrievo-macos-$Version.tar.gz" -ErrorAction SilentlyContinue
+    Remove-Item "$BuildDir\valkyrievo-linux-$Version.tar.gz" -ErrorAction SilentlyContinue
 
     if ($Config.BuildWindows -eq "true") {
         Write-Log "Zipping Windows build..."
-        Invoke-CommandChecked { 7z a "$BuildDir\valkyrie-windows-$Version.7z" "$BuildDir\batch\*" -r } "7z Windows 7z failed"
-        Invoke-CommandChecked { 7z a "$BuildDir\valkyrie-windows-$Version.zip" "$BuildDir\batch\*" -r } "7z Windows zip failed"
+        Invoke-CommandChecked { 7z a "$BuildDir\valkyrievo-windows-$Version.7z" "$BuildDir\batch\*" -r } "7z Windows 7z failed"
+        Invoke-CommandChecked { 7z a "$BuildDir\valkyrievo-windows-$Version.zip" "$BuildDir\batch\*" -r } "7z Windows zip failed"
     }
 
     if ($Config.BuildMac -eq "true") {
         Write-Log "Compressing macOS build..."
         Invoke-CommandChecked {
-            python "$PSScriptRoot\package-desktop.py" mac "$BuildDir\batchMac\Valkyrie.app" "$BuildDir\valkyrie-macos-$Version.tar.gz"
+            python "$PSScriptRoot\package-desktop.py" mac "$BuildDir\batchMac\valkyrievo.app" "$BuildDir\valkyrievo-macos-$Version.tar.gz"
         } "macOS packaging failed"
     }
 
     if ($Config.BuildLinux -eq "true") {
         Write-Log "Compressing Linux build..."
-        $LinuxStage = "$BuildDir\batchLinux\valkyrie-linux-$Version"
-        & "$PSScriptRoot\prepare-narration.ps1" -TargetPlatform Linux -Destination "$LinuxStage\valkyrie_Data\StreamingAssets\Narration"
+        $LinuxStage = "$BuildDir\batchLinux\valkyrievo-linux-$Version"
+        & "$PSScriptRoot\prepare-narration.ps1" -TargetPlatform Linux -Destination "$LinuxStage\valkyrievo_Data\StreamingAssets\Narration"
         Invoke-CommandChecked {
-            python "$PSScriptRoot\package-desktop.py" linux $LinuxStage "$BuildDir\valkyrie-linux-$Version.tar.gz"
+            python "$PSScriptRoot\package-desktop.py" linux $LinuxStage "$BuildDir\valkyrievo-linux-$Version.tar.gz"
         } "Linux packaging failed"
     }
 
@@ -340,17 +340,17 @@ $UnityProject = Join-Path $ScriptRoot "unity"
 
 if ($Config.BuildWindows -eq "true") {
     Build-Unity -PlatformName "Windows" `
-        -OutputPath "$BuildDir\win\valkyrie.exe" `
+        -OutputPath "$BuildDir\win\valkyrievo.exe" `
         -LogFile "$BuildDir\Editor_valkyrie-windows.log" `
         -BuildPlayerOption "-buildWindowsPlayer" `
         -UnityProject $UnityProject `
         -UnityExe $UnityExe
-    & "$ScriptRoot\workflowScripts\prepare-narration.ps1" -Destination "$BuildDir\win\valkyrie_Data\StreamingAssets\Narration"
+    & "$ScriptRoot\workflowScripts\prepare-narration.ps1" -Destination "$BuildDir\win\valkyrievo_Data\StreamingAssets\Narration"
 }
 
 if ($Config.BuildMac -eq "true") {
     Build-Unity -PlatformName "macOS" `
-        -OutputPath "$BuildDir\macos\Valkyrie.app" `
+        -OutputPath "$BuildDir\macos\valkyrievo.app" `
         -LogFile "$BuildDir\Editor_valkyrie-macos.log" `
         -BuildTarget "OSXUniversal" `
         -BuildPlayerOption "-buildOSXUniversalPlayer" `
@@ -360,7 +360,7 @@ if ($Config.BuildMac -eq "true") {
 
 if ($Config.BuildLinux -eq "true") {
     Build-Unity -PlatformName "Linux" `
-        -OutputPath "$BuildDir\linux\valkyrie" `
+        -OutputPath "$BuildDir\linux\valkyrievo" `
         -LogFile "$BuildDir\Editor_valkyrie-linux.log" `
         -BuildTarget "Linux64" `
         -BuildPlayerOption "-buildLinux64Player" `
@@ -369,7 +369,7 @@ if ($Config.BuildLinux -eq "true") {
 }
 
 if ($Config.BuildAndroid -eq "true") {
-    $ApkPath = "$BuildDir\android\Valkyrie-android.apk"
+    $ApkPath = "$BuildDir\android\valkyrievo-android.apk"
 
     Build-Unity -PlatformName "Android" `
         -OutputPath $ApkPath `
@@ -380,8 +380,8 @@ if ($Config.BuildAndroid -eq "true") {
         -UnityExe $UnityExe
 
     Write-Log "Aligning and signing APK..."
-    $AlignedApk = "$BuildDir\android\Valkyrie-aligned.apk"
-    $SignedApk = "$BuildDir\Valkyrie-android-$OutputVersion.apk"
+    $AlignedApk = "$BuildDir\android\valkyrievo-aligned.apk"
+    $SignedApk = "$BuildDir\valkyrievo-android-$OutputVersion.apk"
     $Keystore = Join-Path $UnityProject "user.keystore"
     Invoke-CommandChecked { zipalign -f 4 $ApkPath $AlignedApk } "Zipalign failed"
     Invoke-CommandChecked {
@@ -404,7 +404,7 @@ if ($Config.BuildIOS) {
     if (-not (Test-Path "$XcodeProject\Unity-iPhone.xcodeproj\project.pbxproj")) {
         throw "Unity did not export the iOS Xcode project."
     }
-    $XcodeZip = "$BuildDir\valkyrie-ios-xcode-$OutputVersion.zip"
+    $XcodeZip = "$BuildDir\valkyrievo-ios-xcode-$OutputVersion.zip"
     Remove-Item -LiteralPath $XcodeZip -ErrorAction SilentlyContinue
     Invoke-CommandChecked { 7z a -tzip $XcodeZip $XcodeProject } "iOS Xcode project packaging failed"
 }
@@ -414,7 +414,7 @@ Package-Artifacts -BuildDir $BuildDir -Version $OutputVersion -Config $Config
 if ($Config.BuildWindows -eq "true") {
     $Installer = Join-Path $BuildDir "ValkyrieVO-Setup.exe"
     & "$ScriptRoot\workflowScripts\package-windows-installer.ps1" -SourceDirectory "$BuildDir\batch" -OutputPath $Installer -Version $OutputVersion
-    Copy-Item -LiteralPath $Installer -Destination "$BuildDir\valkyrie-windows-$OutputVersion.exe" -Force
+    Copy-Item -LiteralPath $Installer -Destination "$BuildDir\valkyrievo-windows-$OutputVersion.exe" -Force
 }
 
 Write-Log "--- Build Process Complete ---" -Color "Green"
