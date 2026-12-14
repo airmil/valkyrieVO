@@ -1,0 +1,52 @@
+name: Verify ValkyrieVO 3.29 release packages
+on:
+  push:
+    branches: [cross-platform-narration-ci]
+    paths: [.github/workflows/check-329-once.yml]
+permissions:
+  actions: read
+jobs:
+  Verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49291487863
+          pattern: 'valkyrievo-{android,linux,macos}-unity-build'
+          path: packages
+      - name: Verify Android launcher and upgrade signature
+        shell: bash
+        run: |
+          apk=(packages/valkyrievo-android-unity-build/*.apk)
+          test -f "${apk[0]}"
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/aapt" dump badging "${apk[0]}" > badging.txt
+          grep -E '^package:|^application-label:|^launchable-activity:' badging.txt
+          grep -Fx "application-label:'ValkyrieVO'" badging.txt
+          grep -q "^package: name='com.bruce.valkyrie'" badging.txt
+          grep -q "^launchable-activity: .*label='ValkyrieVO'" badging.txt
+          curl -fsSL --retry 2 -o previous.apk 'https://github.com/airmil/valkyrieVO/releases/download/v3.28-cross-platform/Valkyrie-android-3.28-major.apk'
+          "$tools/apksigner" verify --print-certs previous.apk > previous-certs.txt
+          "$tools/apksigner" verify --print-certs "${apk[0]}" > current-certs.txt
+          grep 'certificate SHA-256 digest:' previous-certs.txt > previous.sha
+          grep 'certificate SHA-256 digest:' current-certs.txt > current.sha
+          diff -u previous.sha current.sha
+      - name: Verify Linux and macOS package executables
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import tarfile
+          from pathlib import Path
+          for platform in ("linux", "macos"):
+              path, = Path("packages", f"valkyrievo-{platform}-unity-build").glob("*.tar.gz")
+              with tarfile.open(path) as archive:
+                  files = archive.getmembers()
+                  print(path.name)
+                  if platform == "linux":
+                      assert any(Path(entry.name).name == "valkyrievo" and entry.isfile() and entry.mode & 0o111 for entry in files)
+                      assert any(entry.name.endswith("/piper/piper") and entry.mode & 0o111 for entry in files)
+                  else:
+                      assert any(".app/Contents/MacOS/" in entry.name and entry.isfile() and entry.mode & 0o111 for entry in files)
+          PY
