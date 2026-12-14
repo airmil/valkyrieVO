@@ -1,6 +1,8 @@
 name: Build and optionally release
-run-name: Valkyrie build triggered by ${{ github.actor }}
+run-name: ValkyrieVO 3.29 Windows, Linux, Android, iOS and macOS artifacts
 on:
+  push:
+    branches: [cross-platform-narration-ci]
   workflow_dispatch:
     inputs:
       buildWindows:
@@ -56,6 +58,8 @@ on:
 jobs:
   Build:
     runs-on: windows-latest
+    outputs:
+      artifact_version: ${{ steps.package_version.outputs.name }}
     steps:
 
       - uses: actions/checkout@v4
@@ -74,7 +78,10 @@ jobs:
       ## Save build version as artifact to ensure it can be used in the release step.
       ## Save release name as artifact to ensure it can be used in the release step.
       - name: Save release name as artifact
-        run: echo $env:RELEASE_NAME | Set-Content build_version.txt
+        id: package_version
+        run: |
+          $env:RELEASE_NAME | Set-Content build_version.txt
+          "name=$env:RELEASE_NAME" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
         with:
             name: valkyrievo-build-version
@@ -135,7 +142,7 @@ jobs:
           password: ${{ secrets.UNITY_PASSWORD }}
 
       - name: Install Android SDK 29 for Unity
-        if: ${{ inputs.buildAndroid }}
+        if: ${{ (github.event_name == 'push' || inputs.buildAndroid) }}
         shell: pwsh
         run: |
           $runnerSdk = $env:ANDROID_HOME
@@ -150,7 +157,7 @@ jobs:
           "ANDROID_SDK_ROOT=$unitySdk" >> $env:GITHUB_ENV
 
       - name: Install NSIS
-        if: ${{ inputs.buildWindows }}
+        if: ${{ (github.event_name == 'push' || inputs.buildWindows) }}
         run: |
           choco install nsis -y
           echo "C:\Program Files (x86)\NSIS" >> $env:GITHUB_PATH
@@ -183,7 +190,7 @@ jobs:
             test-results.log
 
       - name: Set up Python for desktop packaging
-        if: ${{ inputs.buildLinux || inputs.buildMac }}
+        if: ${{ (github.event_name == 'push' || inputs.buildLinux) || (github.event_name == 'push' || inputs.buildMac) }}
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -199,28 +206,28 @@ jobs:
 
 
       - name: Archive windows unity build log
-        if: ${{ always() && inputs.buildWindows }}
+        if: ${{ always() && (github.event_name == 'push' || inputs.buildWindows) }}
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-windows-unity-build-log
           path: ${{ github.workspace }}/build/Editor_valkyrie-windows.log
 
       - name: Archive macos unity build log
-        if: ${{ always() && inputs.buildMac }}
+        if: ${{ always() && (github.event_name == 'push' || inputs.buildMac) }}
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-macos-unity-build-log
           path: ${{ github.workspace }}/build/Editor_valkyrie-macos.log
 
       - name: Archive linux unity build log
-        if: ${{ always() && inputs.buildLinux }}
+        if: ${{ always() && (github.event_name == 'push' || inputs.buildLinux) }}
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-linux-unity-build-log
           path: ${{ github.workspace }}/build/Editor_valkyrie-linux.log
 
       - name: Archive android unity build log
-        if: ${{ always() && inputs.buildAndroid }}
+        if: ${{ always() && (github.event_name == 'push' || inputs.buildAndroid) }}
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-android-unity-build-log
@@ -274,7 +281,7 @@ jobs:
           path: ${{ github.workspace }}/build/valkyrievo-android-${{ env.RELEASE_NAME }}.apk
           if-no-files-found: error
       - name: Upload iOS build inputs
-        if: ${{ inputs.buildIOS }}
+        if: ${{ (github.event_name == 'push' || inputs.buildIOS) }}
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-ios-build-inputs
@@ -285,9 +292,11 @@ jobs:
           if-no-files-found: error
 
   BuildIOS:
-    if: ${{ inputs.buildIOS }}
+    if: ${{ (github.event_name == 'push' || inputs.buildIOS) }}
     needs: Build
     runs-on: macos-15-intel
+    env:
+      RELEASE_NAME: ${{ needs.Build.outputs.artifact_version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -330,13 +339,13 @@ jobs:
             exit 1
           }
           test -f exported/ValkyrieVO/Unity-iPhone.xcodeproj/project.pbxproj
-          tar -czf valkyrievo-ios-xcode.tar.gz -C exported ValkyrieVO
+          tar -czf "valkyrievo-ios-xcode-$RELEASE_NAME.tar.gz" -C exported ValkyrieVO
 
       - name: Upload Xcode project
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-ios-xcode-project
-          path: valkyrievo-ios-xcode.tar.gz
+          path: valkyrievo-ios-xcode-${{ env.RELEASE_NAME }}.tar.gz
           if-no-files-found: error
 
       - name: Upload iOS Unity log
@@ -378,13 +387,13 @@ jobs:
             echo "Expected exactly one iOS app bundle in $products" >&2
             exit 1
           fi
-          tar -czf valkyrievo-ios-unsigned.tar.gz -C "$products" "$(basename "${apps[0]}")"
+          tar -czf "valkyrievo-ios-unsigned-$RELEASE_NAME.tar.gz" -C "$products" "$(basename "${apps[0]}")"
 
       - name: Upload unsigned iOS application
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-ios-unsigned-build
-          path: valkyrievo-ios-unsigned.tar.gz
+          path: valkyrievo-ios-unsigned-${{ env.RELEASE_NAME }}.tar.gz
           if-no-files-found: error
 
       - name: Upload Xcode build log
