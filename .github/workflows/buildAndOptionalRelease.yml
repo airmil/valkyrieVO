@@ -56,6 +56,8 @@ on:
 jobs:
   Build:
     runs-on: windows-latest
+    outputs:
+      artifact_version: ${{ steps.package_version.outputs.name }}
     steps:
 
       - uses: actions/checkout@v4
@@ -74,7 +76,10 @@ jobs:
       ## Save build version as artifact to ensure it can be used in the release step.
       ## Save release name as artifact to ensure it can be used in the release step.
       - name: Save release name as artifact
-        run: echo $env:RELEASE_NAME | Set-Content build_version.txt
+        id: package_version
+        run: |
+          $env:RELEASE_NAME | Set-Content build_version.txt
+          "name=$env:RELEASE_NAME" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
         with:
             name: valkyrievo-build-version
@@ -288,6 +293,8 @@ jobs:
     if: ${{ inputs.buildIOS }}
     needs: Build
     runs-on: macos-15-intel
+    env:
+      RELEASE_NAME: ${{ needs.Build.outputs.artifact_version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -330,13 +337,13 @@ jobs:
             exit 1
           }
           test -f exported/ValkyrieVO/Unity-iPhone.xcodeproj/project.pbxproj
-          tar -czf valkyrievo-ios-xcode.tar.gz -C exported ValkyrieVO
+          tar -czf "valkyrievo-ios-xcode-$RELEASE_NAME.tar.gz" -C exported ValkyrieVO
 
       - name: Upload Xcode project
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-ios-xcode-project
-          path: valkyrievo-ios-xcode.tar.gz
+          path: valkyrievo-ios-xcode-${{ env.RELEASE_NAME }}.tar.gz
           if-no-files-found: error
 
       - name: Upload iOS Unity log
@@ -378,13 +385,13 @@ jobs:
             echo "Expected exactly one iOS app bundle in $products" >&2
             exit 1
           fi
-          tar -czf valkyrievo-ios-unsigned.tar.gz -C "$products" "$(basename "${apps[0]}")"
+          tar -czf "valkyrievo-ios-unsigned-$RELEASE_NAME.tar.gz" -C "$products" "$(basename "${apps[0]}")"
 
       - name: Upload unsigned iOS application
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-ios-unsigned-build
-          path: valkyrievo-ios-unsigned.tar.gz
+          path: valkyrievo-ios-unsigned-${{ env.RELEASE_NAME }}.tar.gz
           if-no-files-found: error
 
       - name: Upload Xcode build log
