@@ -1,8 +1,6 @@
 name: Build and optionally release
-run-name: ValkyrieVO Windows, Linux, Android, iOS and macOS artifacts
+run-name: Valkyrie build triggered by ${{ github.actor }}
 on:
-  push:
-    branches: [cross-platform-narration-ci]
   workflow_dispatch:
     inputs:
       buildWindows:
@@ -137,7 +135,7 @@ jobs:
           password: ${{ secrets.UNITY_PASSWORD }}
 
       - name: Install Android SDK 29 for Unity
-        if: ${{ (github.event_name == 'push' || inputs.buildAndroid) }}
+        if: ${{ inputs.buildAndroid }}
         shell: pwsh
         run: |
           $runnerSdk = $env:ANDROID_HOME
@@ -152,7 +150,7 @@ jobs:
           "ANDROID_SDK_ROOT=$unitySdk" >> $env:GITHUB_ENV
 
       - name: Install NSIS
-        if: ${{ (github.event_name == 'push' || inputs.buildWindows) }}
+        if: ${{ inputs.buildWindows }}
         run: |
           choco install nsis -y
           echo "C:\Program Files (x86)\NSIS" >> $env:GITHUB_PATH
@@ -185,7 +183,7 @@ jobs:
             test-results.log
 
       - name: Set up Python for desktop packaging
-        if: ${{ (github.event_name == 'push' || inputs.buildLinux) || (github.event_name == 'push' || inputs.buildMac) }}
+        if: ${{ inputs.buildLinux || inputs.buildMac }}
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -201,28 +199,28 @@ jobs:
 
 
       - name: Archive windows unity build log
-        if: ${{ always() && (github.event_name == 'push' || inputs.buildWindows) }}
+        if: ${{ always() && inputs.buildWindows }}
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-windows-unity-build-log
           path: ${{ github.workspace }}/build/Editor_valkyrie-windows.log
 
       - name: Archive macos unity build log
-        if: ${{ always() && (github.event_name == 'push' || inputs.buildMac) }}
+        if: ${{ always() && inputs.buildMac }}
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-macos-unity-build-log
           path: ${{ github.workspace }}/build/Editor_valkyrie-macos.log
 
       - name: Archive linux unity build log
-        if: ${{ always() && (github.event_name == 'push' || inputs.buildLinux) }}
+        if: ${{ always() && inputs.buildLinux }}
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-linux-unity-build-log
           path: ${{ github.workspace }}/build/Editor_valkyrie-linux.log
 
       - name: Archive android unity build log
-        if: ${{ always() && (github.event_name == 'push' || inputs.buildAndroid) }}
+        if: ${{ always() && inputs.buildAndroid }}
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-android-unity-build-log
@@ -276,7 +274,7 @@ jobs:
           path: ${{ github.workspace }}/build/valkyrievo-android-${{ env.RELEASE_NAME }}.apk
           if-no-files-found: error
       - name: Upload iOS build inputs
-        if: ${{ (github.event_name == 'push' || inputs.buildIOS) }}
+        if: ${{ inputs.buildIOS }}
         uses: actions/upload-artifact@v4
         with:
           name: valkyrievo-ios-build-inputs
@@ -287,7 +285,7 @@ jobs:
           if-no-files-found: error
 
   BuildIOS:
-    if: ${{ (github.event_name == 'push' || inputs.buildIOS) }}
+    if: ${{ inputs.buildIOS }}
     needs: Build
     runs-on: macos-15-intel
     steps:
